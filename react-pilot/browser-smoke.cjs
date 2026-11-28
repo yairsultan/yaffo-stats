@@ -11,10 +11,20 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  const c=await browser.newContext({viewport:{width,height:844},colorScheme});
  await c.addInitScript(()=>{window.events=[];window.addEventListener('pilot:navigation',e=>window.events.push(e.detail))});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))outside.push(r.url())});
- await p.goto(base);await p.waitForSelector('.who');assert(p.url().endsWith('#/games'));assert.equal(await p.locator('.gm').count(),0);assert(await p.locator('a.wbtn').count());assert((await p.locator('a.sched-cta').getAttribute('href')).endsWith('#/schedule'));await p.locator('a.sched-cta').click();await p.waitForSelector('.gm');assert.equal(await p.locator('.gm:not(.tech)').count(),2);assert.equal(await p.locator('.gm.tech').count(),1);
+ await p.goto(base);await p.waitForSelector('.gnext');assert(p.url().endsWith('#/games'));
+ // Approved opening state: the screen is anchored at the last-game card, past results above the fold.
+ assert(await p.evaluate(()=>{const r=document.querySelector('.glast').getBoundingClientRect();return r.top>=0&&r.top<=60}),`games anchor ${width}/${colorScheme}`);
+ assert.equal(await p.locator('.gpast .grow').count(),3);assert.equal(await p.locator('a.grow.past').count(),2);assert.equal(await p.locator('a.grow.future:not(.gall)').count(),14);
+ assert.equal((await p.locator('.glast .gnum').textContent()).replace(/\s/g,''),'53:61');
+ assert((await p.locator('.glast').textContent()).includes('הפועל אזור חממי'));
+ assert((await p.locator('.glast .gsub').textContent()).includes('חוץ'));assert((await p.locator('.glast .gsub').textContent()).includes('מחזור 3'));assert((await p.locator('.glast').textContent()).includes('הפסד'));
+ assert((await p.locator('.gnext .gwho').textContent()).includes('הפועל גבעתיים אלון'));assert((await p.locator('.gnext .gmeta').textContent()).includes('21:00'));assert((await p.locator('.gnext .gvenue').textContent()).includes('שמעוני'));assert((await p.locator('.gnext .gsoon').textContent()).trim().length>0);
+ assert((await p.locator('a.grow.future').first().getAttribute('href')).includes('#/league/'));
+ assert((await p.locator('a.gall').getAttribute('href')).endsWith('#/schedule'));
+ assert((await p.locator('a.grow.past').first().getAttribute('href')).includes('2026-11-18-'));
  if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-${width}.png`,fullPage:true});
- const gameLink=await p.locator('.gm').first().getAttribute('href');assert(gameLink.includes('2026-11-18-'));
- await p.locator('.gm').first().click();await p.waitForSelector('.sum');await p.evaluate(()=>{window.header=document.querySelector('#game-header');window.bottom=document.querySelector('.nav');window.scrollTo(0,170)});
+ if(width===390)await p.screenshot({path:artifacts+`/review-games-${colorScheme}-390.png`});
+ await p.locator('a.gstats').click();await p.waitForSelector('.sum');await p.evaluate(()=>{window.header=document.querySelector('#game-header');window.bottom=document.querySelector('.nav');window.scrollTo(0,170)});
  for(const tab of ['players','flow','court','overview']){
   const before=await p.evaluate(()=>scrollY);await p.evaluate(tab=>document.querySelector(`.game-nav a[href*="/${tab}"]`).click(),tab);await p.waitForURL('**/*'+tab);await p.waitForFunction(tab=>document.querySelector('.game-nav a[aria-current=page]')?.getAttribute('href').includes('/'+tab),tab);
   assert.equal(await p.evaluate(()=>scrollY),before,`tab scroll ${width}/${tab}`);assert(await p.evaluate(()=>header===document.querySelector('#game-header')&&bottom===document.querySelector('.nav')));
@@ -36,6 +46,7 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  // Direct compatibility link opens the schedule screen; future opponents link to that club's season.
  await p.goto(base+'#full');await p.waitForSelector('.schedule .fxr');assert((await p.locator('.schedule .fxr').count())>0);
  assert((await p.locator('.schedule .fnl').first().getAttribute('href')).includes('#/league/'));
+ assert.equal(await p.locator('.gm:not(.tech)').count(),2);assert.equal(await p.locator('.gm.tech').count(),1);
  await p.goto(base+'#/games/not-a-real-game/overview');await p.waitForSelector('h1');assert.equal(await p.locator('h1').textContent(),'המסך לא נמצא');
  results.push({width,colorScheme});await c.close();
 }

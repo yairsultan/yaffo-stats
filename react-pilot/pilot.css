@@ -287,3 +287,57 @@ h2{font-size:16px;font-weight:800;line-height:1.3;margin:0 0 8px}
 .gm.slim{grid-template-columns:48px minmax(0,1fr) 16px;align-items:center;padding:10px 14px;margin-top:8px}
 .gm.slim.tech{grid-template-columns:48px minmax(0,1fr)}
 .gm.slim .chev{width:16px;height:16px;color:var(--mut)}
+
+/* Games tab redesign: last-game card first, next-game hero, then the continuous fixture list; past results sit above the card and are revealed on scroll up. Colors stay on the shared palette so light/dark keep working. */
+.gwrap{margin:10px 14px;display:grid;gap:10px}
+.gpast{display:grid;gap:8px}
+.glast{background:linear-gradient(180deg,var(--h1),var(--h2));color:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 16px color-mix(in srgb,var(--h1) 30%,transparent)}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:24px}
+.gkick{font-size:12px;font-weight:700}
+.glast .gkick{color:var(--us)}
+.gnext .gkick{color:#0a1730;opacity:.75}
+.glast .gtags.flat{margin:0}
+.gres{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.gres.gw{background:rgba(21,128,61,.3);color:#8be3a8;border:1px solid rgba(21,128,61,.55)}
+.gres.gl{background:rgba(220,38,38,.22);color:#ff9aa2;border:1px solid rgba(220,38,38,.5)}
+.gres.T{background:transparent;color:#c9d5ef;border:1px solid #3a4f7e}
+.gscore{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:12px}
+.gte{font-size:13px;font-weight:600;line-height:1.3;color:#c9d5ef;min-width:0;overflow-wrap:anywhere}
+.gte.hm{color:#fff;font-weight:800}
+.gte.aw{text-align:end}
+.gnum{font-size:30px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gnum .sep{color:var(--us);margin:0 5px;font-weight:700}
+.gsub{text-align:center;font-size:12px;color:#8fa1c7;margin-top:8px}
+.gstats{margin-top:12px;width:100%;box-sizing:border-box;background:var(--us);color:#07101f;border-radius:12px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:14.5px}
+.gstats .arr{font-weight:900}
+.gstats:active{transform:scale(.985)}
+.gnext{background:var(--us);color:#0a1730;border-radius:16px;padding:14px;box-shadow:0 6px 16px color-mix(in srgb,var(--h1) 22%,transparent)}
+.gsoon{background:var(--h1);color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.gwho{font-size:22px;font-weight:900;line-height:1.2;margin:8px 0 2px;color:#0a1730}
+.gha{display:inline-block;vertical-align:4px;border:1.5px solid rgba(10,23,48,.4);color:#0a1730;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.gmeta{font-size:13.5px;font-weight:600;color:#0a1730;margin-top:6px}
+.gvenue{font-size:12.5px;font-weight:500;color:rgba(10,23,48,.72);margin-top:2px}
+.gacts{display:flex;gap:8px;margin-top:14px}
+.gprep{flex:1;background:var(--h1);color:#fff;border-radius:12px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;text-align:center}
+.gprep:active{transform:scale(.985)}
+.gnext .wbtn{flex:0 0 auto;margin:0;background:#fff;color:#0a1730;border:1.5px solid rgba(10,23,48,.18);border-radius:12px;min-height:44px;box-sizing:border-box;padding:0 14px;display:inline-flex;align-items:center;justify-content:center}
+.grow{display:grid;grid-template-columns:46px minmax(0,1fr) auto 14px;column-gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px}
+.grow.future{grid-template-columns:46px minmax(0,1fr) 14px}
+.grow.gall{grid-template-columns:minmax(0,1fr) 14px}
+.grow.link:active{background:var(--chip)}
+.grow.link:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.gdate{text-align:center;font-size:12px;font-weight:700;color:var(--mut);line-height:1.3}
+.gdate span{display:block}
+.gdate b{display:block;font-size:14px;color:var(--ink);font-weight:800}
+.gbody{min-width:0}
+.gopp{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ginfo{font-size:11.5px;font-weight:500;color:var(--mut);margin-top:1px}
+.gside{text-align:end;min-width:0}
+.gsc{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gsc.gw{color:var(--win)}.gsc.gl{color:var(--loss)}
+.gtags{display:flex;gap:4px;justify-content:flex-end;margin-top:3px}
+.gtag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.gtag.gw{background:color-mix(in srgb,var(--win) 14%,transparent);color:var(--win)}
+.gtag.gl{background:color-mix(in srgb,var(--loss) 12%,transparent);color:var(--loss)}
+.gtag.T{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.grow .chev{width:16px;height:16px;color:var(--mut)}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { US, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, teamGames, leagueTable, swishStats } from './pilot-data.js';
+import { US, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
 function SeasonHeader({ title }) {
   const { games, league } = useData();
@@ -10,7 +10,6 @@ function SeasonHeader({ title }) {
   return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>משחקים</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע</span></div></div></header>;
 }
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const monthNames = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const dateOf = f => new Date(`${f.d}T12:00:00Z`);
 function nowText() {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
@@ -29,15 +28,29 @@ function FixtureRow({ fixture: f, next, now, table }) {
   const future = `${f.d}T${f.t}` >= now;
   return <div className={`fxr${f === next ? ' next' : ''}`}><div className="fd"><b>{date.getUTCDate()}/{date.getUTCMonth() + 1}</b><span>{dayNames[date.getUTCDay()]}</span></div><div className="fm-main">{future && row ? <ScreenLink className="fn fnl" to={`/league/${row.id}`} aria-label={`${f.o} · כל משחקי הקבוצה העונה`}><span className="fn-t">{f.o}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink> : <div className="fn">{f.o}</div>}<div className="fs"><span className={`pill ha${f.h ? '' : ' away'}`}>{f.h ? 'בית' : 'חוץ'}</span><span className="ft2">{f.t}<span className="fv"> · {f.v}</span></span></div></div><div className="fb">{row ? <Balance row={row} /> : null}</div><Waze fixture={f} small /></div>;
 }
-function Fixtures() {
-  const { fixtures, table } = useData();
-  if (!fixtures.length) return null;
-  const { upcoming, next } = orderedFixtures(fixtures);
-  if (!next) return null;
-  const days = Math.round((Date.parse(`${next.d}T00:00:00Z`) - Date.parse(`${nowText().slice(0, 10)}T00:00:00Z`)) / 864e5);
-  const soon = days <= 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`;
-  const nd = dateOf(next);
-  return <><section className="card"><div className="nx"><span>המשחק הבא · מחזור {next.r}</span><span className="pill">{soon}</span></div><div className="who">{next.o} <span className={`pill ha${next.h ? '' : ' away'}`}>{next.h ? 'בית' : 'חוץ'}</span></div>{teamByName(table, next.o)?.gp > 0 && <div className="opp-bal"><Balance row={teamByName(table, next.o)} /><Form form={teamByName(table, next.o).form} /></div>}<div className="when">יום {dayNames[nd.getUTCDay()]}, {nd.getUTCDate()} ב{monthNames[nd.getUTCMonth()]} · {next.t} · {next.v}</div><div className="acts">{teamByName(table, next.o) && <ScreenLink className="prep-cta" to="/prep"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg></span><span className="pc-t">הכנה למשחק</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>}<Waze fixture={next} /></div></section><ScreenLink className="prep-cta sched-cta" to="/schedule" aria-label="כל המשחקים"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span><span className="pc-t">כל המשחקים</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink></>;
+const soonOf = d => { const days = Math.round((Date.parse(`${d}T00:00:00Z`) - Date.parse(`${nowText().slice(0, 10)}T00:00:00Z`)) / 864e5); return days <= 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`; };
+const dm = iso => { const [, m, d] = iso.split('-'); return `${Number(d)}.${Number(m)}`; };
+const rowChevron = <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>;
+// Past results, newest first, revealed by scrolling up above the last-game card. A technical result has no scoresheet, so it stays a plain row like everywhere else in the app.
+function PastRow({ item }) {
+  const body = <><div className="gdate"><span>{dm(item.date)}</span><b>{item.home ? 'בית' : 'חוץ'}</b></div><div className="gbody"><div className="gopp">{item.oppName}</div><div className="ginfo">מחזור {item.round}</div></div><div className="gside"><div className={`gsc ${item.win ? 'gw' : 'gl'}`} dir="ltr">{item.usPts}:{item.oppPts}</div><div className="gtags"><span className={`gtag ${item.win ? 'gw' : 'gl'}`}>{item.win ? 'ניצחון' : 'הפסד'}</span>{item.tech ? <span className="gtag T">טכני</span> : null}</div></div>{rowChevron}</>;
+  if (!item.game) return <div className="grow past tech">{body}</div>;
+  return <ScreenLink className="grow past link" to={gameURL(item.game)} aria-label={`${item.oppName} · נתוני המשחק המלאים`}>{body}</ScreenLink>;
+}
+// The featured last result: home team on the right with the score between the names, exactly as played.
+function LastGame({ item }) {
+  return <section className="glast" id="games-anchor" aria-label="המשחק האחרון"><div className="gtop"><span className="gkick">המשחק האחרון</span><span className="gtags flat"><span className={`gres ${item.win ? 'gw' : 'gl'}`}>{item.win ? 'ניצחון' : 'הפסד'}</span>{item.tech ? <span className="gres T">טכני</span> : null}</span></div><div className="gscore"><div className="gte hm">{item.homeName}</div><div className="gnum" dir="ltr">{item.awayPts}<span className="sep">:</span>{item.homePts}</div><div className="gte aw">{item.awayName}</div></div><div className="gsub">{dm(item.date)} · {item.home ? 'בית' : 'חוץ'} · מחזור {item.round}</div>{item.game ? <ScreenLink className="gstats" to={gameURL(item.game)}><span className="arr" aria-hidden="true">‹</span> לנתוני המשחק המלאים</ScreenLink> : null}</section>;
+}
+function NextHero({ fixture: f, table }) {
+  const nd = dateOf(f), row = teamByName(table, f.o);
+  return <section className="gnext" aria-label="המשחק הבא"><div className="gtop"><span className="gkick">המשחק הבא</span><span className="gsoon">{soonOf(f.d)}</span></div><h2 className="gwho">{f.o} <span className="gha">{f.h ? 'בית' : 'חוץ'}</span></h2><div className="gmeta">יום {dayNames[nd.getUTCDay()]}, {nd.getUTCDate()}.{nd.getUTCMonth() + 1} · {f.t}</div><div className="gvenue">{f.v}</div><div className="gacts">{row ? <ScreenLink className="gprep" to="/prep">הכנה למשחק</ScreenLink> : null}<Waze fixture={f} /></div></section>;
+}
+// One upcoming fixture row, linking to that opponent's club screen (same as the schedule screen).
+function FutureRow({ fixture: f, table }) {
+  const date = dateOf(f), row = teamByName(table, f.o);
+  const body = <><div className="gdate"><span>{date.getUTCDate()}.{date.getUTCMonth() + 1}</span><b>{dayNames[date.getUTCDay()]}</b></div><div className="gbody"><div className="gopp">{f.o}</div><div className="ginfo">מחזור {f.r} · {f.h ? 'בית' : 'חוץ'}</div></div>{rowChevron}</>;
+  if (!row) return <div className="grow future">{body}</div>;
+  return <ScreenLink className="grow future link" to={`/league/${row.id}`} aria-label={`${f.o} · כל משחקי הקבוצה העונה`}>{body}</ScreenLink>;
 }
 export function Schedule() {
   const { fixtures, table } = useData();
@@ -75,8 +88,13 @@ function MarginChart() {
 }
 export function SeasonGames() {
   const [params] = useSearchParams();
+  const { games, fixtures, league, table } = useData();
   if (params.get('schedule') === 'full') return <Navigate to="/schedule" replace />;
-  return <><SeasonHeader title={US} /><Fixtures /></>;
+  const played = usPlayedList(games, league);
+  const last = played[played.length - 1];
+  const { upcoming, next } = orderedFixtures(fixtures);
+  const rest = next ? upcoming.filter(f => f !== next) : upcoming;
+  return <><SeasonHeader title={US} /><main className="gwrap">{played.length ? <div className="gpast">{[...played].reverse().map(item => <PastRow key={item.key} item={item} />)}</div> : null}{last ? <LastGame item={last} /> : null}{next ? <NextHero fixture={next} table={table} /> : null}{rest.map(f => <FutureRow key={`${f.d}-${f.o}`} fixture={f} table={table} />)}{fixtures.length ? <ScreenLink className="grow future link gall" to="/schedule"><div className="gbody"><div className="gopp">כל המשחקים</div><div className="ginfo">לוח המשחקים המלא</div></div>{rowChevron}</ScreenLink> : null}</main></>;
 }
 export function SeasonPlayers() {
   const { games } = useData();
