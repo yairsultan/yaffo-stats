@@ -21,7 +21,12 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  assert((await p.locator('.gnext .gwho').textContent()).includes('הפועל גבעתיים אלון'));assert((await p.locator('.gnext .gmeta').textContent()).includes('21:00'));assert((await p.locator('.gnext .gvenue').textContent()).includes('שמעוני'));assert((await p.locator('.gnext .gsoon').textContent()).trim().length>0);
  assert((await p.locator('a.grow.future').first().getAttribute('href')).includes('#/league/'));
  assert((await p.locator('a.gall').getAttribute('href')).endsWith('#/schedule'));
- assert((await p.locator('a.grow.past').first().getAttribute('href')).includes('2026-11-18-'));
+ // Timeline order: the technical loss (28.10) sits at the top, the most recent game (18.11) adjacent to the last-game card.
+ assert((await p.locator('.gpast .grow').first().textContent()).includes('מודיעין בארות'));assert((await p.locator('.gpast .grow').first().textContent()).includes('טכני'));
+ assert((await p.locator('.gpast .grow').last().textContent()).includes('אזור חממי'));
+ assert((await p.locator('a.grow.past').first().getAttribute('href')).includes('2026-11-11-'));assert((await p.locator('a.grow.past').last().getAttribute('href')).includes('2026-11-18-'));
+ // League-style W/L badges on every past row, no text chips.
+ assert.equal(await p.locator('.gpast .grow .bdg').count(),3);assert.equal(await p.locator('.gpast .grow .L').count(),3);assert.equal(await p.locator('.gpast .gtag').count(),0);
  if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-${width}.png`,fullPage:true});
  if(width===390)await p.screenshot({path:artifacts+`/review-games-${colorScheme}-390.png`});
  await p.locator('a.gstats').click();await p.waitForSelector('.sum');await p.evaluate(()=>{window.header=document.querySelector('#game-header');window.bottom=document.querySelector('.nav');window.scrollTo(0,170)});
