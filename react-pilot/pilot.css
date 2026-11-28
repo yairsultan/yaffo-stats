@@ -332,12 +332,9 @@ h2{font-size:16px;font-weight:800;line-height:1.3;margin:0 0 8px}
 .gbody{min-width:0}
 .gopp{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ginfo{font-size:11.5px;font-weight:500;color:var(--mut);margin-top:1px}
-.gside{text-align:end;min-width:0}
+.grow.past{grid-template-columns:40px minmax(0,1fr) auto 14px}
+.grow.past .bdg{width:100%;height:34px;font-size:13px;border-radius:10px}
 .gsc{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gsc.gw{color:var(--win)}.gsc.gl{color:var(--loss)}
 .gtags{display:flex;gap:4px;justify-content:flex-end;margin-top:3px}
-.gtag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.gtag.gw{background:color-mix(in srgb,var(--win) 14%,transparent);color:var(--win)}
-.gtag.gl{background:color-mix(in srgb,var(--loss) 12%,transparent);color:var(--loss)}
-.gtag.T{background:transparent;border:1px solid var(--line);color:var(--mut)}
 .grow .chev{width:16px;height:16px;color:var(--mut)}
