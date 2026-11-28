@@ -32,11 +32,13 @@ To regenerate the production root files after a source change:
 npm run build:production
 ```
 
-This writes root `index.html` and hashed JS/CSS files. It never rewrites the root JSON data. Commit the source and generated root files together. Keep previously published hashed files until old open pages no longer need them. The existing GitHub Pages branch deployment remains the hosting workflow, with no new server.
+This writes root `index.html`, hashed JS/CSS files and a fresh `version.json`. It never rewrites the root JSON data. Commit the source and generated root files together. Keep previously published hashed files until old open pages no longer need them. The existing GitHub Pages branch deployment remains the hosting workflow, with no new server.
+
+Cache freshness: asset filenames are content-hashed, `index.html` asks browsers to revalidate, and every build stamps a new version into both the bundle and `version.json`. A client running a stale cached page fetches `version.json` with `no-store` on boot and reloads itself once into a `?v=<version>` URL, which is a guaranteed cache miss. No manual cache clearing or per-deploy edits are needed.
 
 ## Navigation and behavior
 
-Routes include `#/games`, `#/players`, `#/team`, and `#/games/<stable-id>/<overview|players|flow|court>?q=4`. Copied links and refresh retain the selected game/tab/quarter. Season sort uses `?sort=`. Tab changes preserve scroll; Back/Forward and reload restore saved positions. Reload scroll restoration is tab-local and optional when storage is blocked. `#full` opens the full schedule. Unknown games show an explicit not-found screen.
+Routes include `#/games`, `#/players`, `#/team`, `#/league`, `#/schedule`, and `#/games/<stable-id>/<overview|players|flow|court>?q=4`. Copied links and refresh retain the selected game/tab/quarter. Season sort uses `?sort=`. Tab changes preserve scroll; Back/Forward and reload restore saved positions. Reload scroll restoration is tab-local and optional when storage is blocked. `#full` and `#/games?schedule=full` redirect to the full schedule screen, where each future opponent links to that club's season screen. Unknown games show an explicit not-found screen.
 
 All source roster members remain visible and Yafo appears first in game players. The two recorded losses display as `0–2` with explicit left-to-right numerals, and the average as `-9`. Existing free-throw estimate warnings and methodology disclosures remain. No statistics, appearances, or FL/B1 interpretation were changed.
 
