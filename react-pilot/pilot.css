@@ -284,3 +284,6 @@ h2{font-size:16px;font-weight:800;line-height:1.3;margin:0 0 8px}
 .fxr .fn.fnl .fn-t{min-width:0;font-weight:800;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxr .fn.fnl .chev{width:14px;height:14px;flex:none;color:var(--mut)}
 .fxr .fn.fnl:active{color:var(--ink)}
+.gm.slim{grid-template-columns:48px minmax(0,1fr) 16px;align-items:center;padding:10px 14px;margin-top:8px}
+.gm.slim.tech{grid-template-columns:48px minmax(0,1fr)}
+.gm.slim .chev{width:16px;height:16px;color:var(--mut)}
