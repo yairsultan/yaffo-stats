@@ -11,7 +11,7 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  const c=await browser.newContext({viewport:{width,height:844},colorScheme});
  await c.addInitScript(()=>{window.events=[];window.addEventListener('pilot:navigation',e=>window.events.push(e.detail))});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))outside.push(r.url())});
- await p.goto(base);await p.waitForSelector('.gm');assert(p.url().endsWith('#/games'));assert.equal(await p.locator('.gm').count(),2);assert(await p.locator('a.wbtn').count());
+ await p.goto(base);await p.waitForSelector('.gm');assert(p.url().endsWith('#/games'));assert.equal(await p.locator('.gm:not(.tech)').count(),2);assert.equal(await p.locator('.gm.tech').count(),1);assert(await p.locator('a.wbtn').count());assert((await p.locator('a.sched-cta').getAttribute('href')).endsWith('#/schedule'));
  if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-${width}.png`,fullPage:true});
  const gameLink=await p.locator('.gm').first().getAttribute('href');assert(gameLink.includes('2026-11-18-'));
  await p.locator('.gm').first().click();await p.waitForSelector('.sum');await p.evaluate(()=>{window.header=document.querySelector('#game-header');window.bottom=document.querySelector('.nav');window.scrollTo(0,170)});
@@ -30,11 +30,12 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  await p.evaluate(()=>document.querySelector('.game-nav a[href*="/players"]').click());await p.waitForURL('**/*players?q=4');await p.waitForSelector('#game-content .pr');await p.evaluate(()=>scrollTo(0,1100));const deepY=await p.evaluate(()=>scrollY);await p.evaluate(()=>document.querySelector('.game-nav a[href*="/court"]').click());await p.waitForURL('**/*court?q=4');await p.waitForSelector('#game-content .crt');assert.equal(await p.evaluate(()=>scrollY),deepY);
  await p.goBack();await p.waitForURL('**/*players?q=4');assert.equal(await p.locator('#game-content h2').first().textContent(),'הפועל יפו צעירים');
  await p.goForward();await p.waitForURL('**/*court?q=4');
- await p.locator('.nav a[href="#/players"]').click();await p.waitForSelector('table');assert.equal(await p.locator('tbody tr').count(),15);if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-players-${width}.png`,fullPage:true});assert((await p.locator('tr').filter({hasText:'י. מוראדי'}).textContent()).includes('לא זמין'));
+ await p.locator('.nav a[href="#/players"]').click();await p.waitForSelector('table');assert.equal(await p.locator('tbody tr').count(),15);if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-players-${width}.png`,fullPage:true});assert((await p.locator('tr').filter({hasText:'י. מוראדי'}).textContent()).includes('–'));
  await p.locator('.nav a[href="#/team"]').click();await p.waitForSelector('.cmp');assert((await p.locator('h1').textContent()).includes('נתוני הקבוצה'));if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-team-${width}.png`,fullPage:true});
  assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),`overflow ${width}`);
- // Direct compatibility link opens the actual schedule.
- await p.goto(base+'#full');await p.waitForSelector('.fx');assert.equal(await p.locator('.fx').getAttribute('open'),'');
+ // Direct compatibility link opens the schedule screen; future opponents link to that club's season.
+ await p.goto(base+'#full');await p.waitForSelector('.schedule .fxr');assert((await p.locator('.schedule .fxr').count())>0);
+ assert((await p.locator('.schedule .fnl').first().getAttribute('href')).includes('#/league/'));
  await p.goto(base+'#/games/not-a-real-game/overview');await p.waitForSelector('h1');assert.equal(await p.locator('h1').textContent(),'המסך לא נמצא');
  results.push({width,colorScheme});await c.close();
 }
