@@ -40,7 +40,7 @@ function NavigationEffects() {
     window.addEventListener('scroll', onScroll, { passive: true });
     const id = gamePart(location.pathname), game = games.find(g => g.id === id);
     const last = location.pathname.split('/').filter(Boolean).at(-1);
-    const tab = game ? TABS.find(([key]) => key === last)?.[1] : ({ games: 'משחקים', players: 'שחקני העונה', team: 'קבוצה', league: 'מצב הליגה' }[last]);
+    const tab = game ? TABS.find(([key]) => key === last)?.[1] : ({ games: 'משחקים', players: 'שחקני העונה', team: 'קבוצה', league: 'מצב הליגה', schedule: 'לוח המשחקים' }[last]);
     if (tab && (!id || game)) { document.title = `${tab}${game ? ` · מול ${game.opponent.n} · ${game.d}` : ' · הפועל יפו צעירים'}${production ? '' : ' · פיילוט'}`; recordNavigation({ game, tab }); }
     return () => window.removeEventListener('scroll', onScroll);
   }, [location, type, games]);
