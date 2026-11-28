@@ -37,33 +37,46 @@ function Fixtures() {
   const days = Math.round((Date.parse(`${next.d}T00:00:00Z`) - Date.parse(`${nowText().slice(0, 10)}T00:00:00Z`)) / 864e5);
   const soon = days <= 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`;
   const nd = dateOf(next);
-  return <><section className="card"><div className="nx"><span>המשחק הבא · מחזור {next.r}</span><span className="pill">{soon}</span></div><div className="who">{next.o} <span className={`pill ha${next.h ? '' : ' away'}`}>{next.h ? 'בית' : 'חוץ'}</span></div>{teamByName(table, next.o)?.gp > 0 && <div className="opp-bal"><Balance row={teamByName(table, next.o)} /><Form form={teamByName(table, next.o).form} /></div>}<div className="when">יום {dayNames[nd.getUTCDay()]}, {nd.getUTCDate()} ב{monthNames[nd.getUTCMonth()]} · {next.t} · {next.v}</div><div className="acts">{teamByName(table, next.o) && <ScreenLink className="prep-cta" to="/prep"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg></span><span className="pc-t">הכנה למשחק</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>}<Waze fixture={next} /></div></section><ScreenLink className="prep-cta sched-cta" to="/schedule" aria-label={`לוח המשחקים המלא · ${upcoming.length} משחקים נותרו`}><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span><span className="pc-t">לוח המשחקים המלא</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink></>;
+  return <><section className="card"><div className="nx"><span>המשחק הבא · מחזור {next.r}</span><span className="pill">{soon}</span></div><div className="who">{next.o} <span className={`pill ha${next.h ? '' : ' away'}`}>{next.h ? 'בית' : 'חוץ'}</span></div>{teamByName(table, next.o)?.gp > 0 && <div className="opp-bal"><Balance row={teamByName(table, next.o)} /><Form form={teamByName(table, next.o).form} /></div>}<div className="when">יום {dayNames[nd.getUTCDay()]}, {nd.getUTCDate()} ב{monthNames[nd.getUTCMonth()]} · {next.t} · {next.v}</div><div className="acts">{teamByName(table, next.o) && <ScreenLink className="prep-cta" to="/prep"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg></span><span className="pc-t">הכנה למשחק</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>}<Waze fixture={next} /></div></section><ScreenLink className="prep-cta sched-cta" to="/schedule" aria-label="כל המשחקים"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span><span className="pc-t">כל המשחקים</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink></>;
 }
 export function Schedule() {
   const { fixtures, table } = useData();
-  const hero = <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>לוח המשחקים המלא</h1></header>;
+  const hero = <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>כל המשחקים</h1></header>;
   if (!fixtures.length) return <>{hero}<main className="card"><p className="empty">לוח המשחקים אינו זמין כרגע.</p></main></>;
   const { ordered, next, now } = orderedFixtures(fixtures);
-  return <>{hero}<main><section className="card fx schedule">{ordered.map(f => <FixtureRow key={`${f.d}-${f.o}`} fixture={f} next={next} now={now} table={table} />)}</section></main></>;
+  return <>{hero}<main><section className="card fx schedule"><h2>משחקים קרובים</h2>{ordered.map(f => <FixtureRow key={`${f.d}-${f.o}`} fixture={f} next={next} now={now} table={table} />)}</section><PlayedList /></main></>;
 }
-export function SeasonGames() {
-  const { games, league } = useData();
-  const [params] = useSearchParams();
-  if (params.get('schedule') === 'full') return <Navigate to="/schedule" replace />;
+function usPlayed(games, league) {
   const toISO = d => d.split('/').reverse().join('-');
   const chronological = [...games].sort((a, b) => toISO(a.d).localeCompare(toISO(b.d)));
   const tech = usTechLosses(league);
-  const latestId = [...chronological].reverse()[0]?.id;
   const items = [...chronological.map(g => ({ key: g.id, date: toISO(g.d), game: g })), ...tech.map(g => ({ key: `tech-${g.d}`, date: g.d, tech: g }))].sort((a, b) => b.date.localeCompare(a.date));
+  return { chronological, items };
+}
+function PlayedList() {
+  const { games, league } = useData();
+  const { items } = usPlayed(games, league);
   const nameOf = id => league.teams.find(t => t.id === id)?.name;
-  return <><SeasonHeader title={US} /><Fixtures /><main><section className="card"><h2>משחקים</h2>{!items.length && <p className="empty">עדיין אין משחקים.</p>}{items.map(item => {
+  if (!items.length) return null;
+  return <section className="card"><h2>משחקים שהסתיימו</h2>{items.map(item => {
     if (item.tech) {
       const t = item.tech, [y, m, d] = t.d.split('-');
-      return <div className="gm tech" key={item.key}><div className={`bdg ${t.win ? 'W' : 'L'}`} dir="ltr" aria-label={t.win ? 'ניצחון' : 'הפסד'}>{t.win ? 'W' : 'L'}</div><div><div className="t">{nameOf(t.h)} {t.hs} · {nameOf(t.a)} {t.as}</div><div className="s">{d}/{m}/{y}</div></div></div>;
+      return <div className="gm slim tech" key={item.key}><div className={`bdg ${t.win ? 'W' : 'L'}`} dir="ltr" aria-label={t.win ? 'ניצחון' : 'הפסד'}>{t.win ? 'W' : 'L'}</div><div><div className="t">{nameOf(t.h)} {t.hs} · {nameOf(t.a)} {t.as}</div><div className="s">{d}/{m}/{y}</div></div></div>;
     }
     const g = item.game, win = g.us.pts > g.opponent.pts;
-    return <ScreenLink className={`gm ${g.id === latestId ? 'latest' : ''}`} key={g.id} to={gameURL(g)}><div className={`bdg ${win ? 'W' : 'L'}`} dir="ltr" aria-label={win ? 'ניצחון' : 'הפסד'}>{win ? 'W' : 'L'}</div><div>{g.id === latestId && <span className="latest-label">המשחק האחרון</span>}<div className="t">{g.us.sh} {g.us.pts} · {g.opponent.sh} {g.opponent.pts}</div><div className="s">{g.d} · מול {g.opponent.n}</div></div><div className="game-action"><span><span className="cta">לנתוני המשחק המלאים</span></span><span className="arrow-disc" aria-hidden="true"><svg className="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></span></div></ScreenLink>;
-  })}</section><section className="card"><h2>הפרש בכל משחק</h2><div className="sc"><svg viewBox={`0 0 ${Math.max(games.length * 70, 280)} 176`} width={Math.max(games.length * 70, 280)} style={{ direction: 'ltr' }} role="img" aria-label="הפרש בכל משחק בסדר כרונולוגי"><line x1="0" x2={Math.max(games.length * 70, 280)} y1="80" y2="80" stroke="var(--line)" />{chronological.map((g, i) => { const d = g.us.pts - g.opponent.pts, h = Math.min(Math.abs(d), 30) * 2.2; return <g key={g.id}><rect x={i * 70 + 18} y={d >= 0 ? 80 - h : 80} width="34" height={h} rx="4" fill={d >= 0 ? 'var(--win)' : 'var(--loss)'} /><text x={i * 70 + 35} y={d >= 0 ? 74 - h : 96 + h} fontSize="11" textAnchor="middle" fill="currentColor">{d > 0 ? '+' : ''}{d}</text><text x={i * 70 + 35} y="170" fontSize="10" textAnchor="middle" fill="var(--mut)">{g.d.slice(0, 5)}</text></g>; })}</svg></div></section></main></>;
+    return <ScreenLink className="gm slim" key={g.id} to={gameURL(g)}><div className={`bdg ${win ? 'W' : 'L'}`} dir="ltr" aria-label={win ? 'ניצחון' : 'הפסד'}>{win ? 'W' : 'L'}</div><div><div className="t">{g.us.sh} {g.us.pts} · {g.opponent.sh} {g.opponent.pts}</div><div className="s">{g.d} · מול {g.opponent.n}</div></div><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>;
+  })}</section>;
+}
+function MarginChart() {
+  const { games, league } = useData();
+  const { chronological } = usPlayed(games, league);
+  const w = Math.max(games.length * 70, 280);
+  return <section className="card"><h2>הפרש בכל משחק</h2><div className="sc"><svg viewBox={`0 0 ${w} 176`} width={w} style={{ direction: 'ltr' }} role="img" aria-label="הפרש בכל משחק בסדר כרונולוגי"><line x1="0" x2={w} y1="80" y2="80" stroke="var(--line)" />{chronological.map((g, i) => { const d = g.us.pts - g.opponent.pts, h = Math.min(Math.abs(d), 30) * 2.2; return <g key={g.id}><rect x={i * 70 + 18} y={d >= 0 ? 80 - h : 80} width="34" height={h} rx="4" fill={d >= 0 ? 'var(--win)' : 'var(--loss)'} /><text x={i * 70 + 35} y={d >= 0 ? 74 - h : 96 + h} fontSize="11" textAnchor="middle" fill="currentColor">{d > 0 ? '+' : ''}{d}</text><text x={i * 70 + 35} y="170" fontSize="10" textAnchor="middle" fill="var(--mut)">{g.d.slice(0, 5)}</text></g>; })}</svg></div></section>;
+}
+export function SeasonGames() {
+  const [params] = useSearchParams();
+  if (params.get('schedule') === 'full') return <Navigate to="/schedule" replace />;
+  return <><SeasonHeader title={US} /><Fixtures /></>;
 }
 export function SeasonPlayers() {
   const { games } = useData();
@@ -76,7 +89,7 @@ export function SeasonPlayers() {
 export function SeasonTeam() {
   const { games } = useData();
   const teamA = { col: 'var(--usT)', hex: 'var(--us)' }, teamB = { col: 'var(--themT)', hex: 'var(--them)' };
-  return <><SeasonHeader title="נתוני הקבוצה" /><main className="card"><h2>ממוצע למשחק</h2><div className="team-labels"><b style={{ color: teamA.col }}>{US}</b><b style={{ color: teamB.col }}>יריבות</b></div>{[['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין שנקלעו'], ['fl', 'עבירות אישיות']].map(([k, label]) => <Comparison key={k} label={label} a={average(games, g => g.us[k])} b={average(games, g => g.opponent[k])} teamA={teamA} teamB={teamB} low={k === 'fl'} />)}</main></>;
+  return <><SeasonHeader title="נתוני הקבוצה" /><main className="card"><h2>ממוצע למשחק</h2><div className="team-labels"><b style={{ color: teamA.col }}>{US}</b><b style={{ color: teamB.col }}>יריבות</b></div>{[['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין שנקלעו'], ['fl', 'עבירות אישיות']].map(([k, label]) => <Comparison key={k} label={label} a={average(games, g => g.us[k])} b={average(games, g => g.opponent[k])} teamA={teamA} teamB={teamB} low={k === 'fl'} />)}</main><main><MarginChart /></main></>;
                                                     }
 
 export function SeasonLeague() {

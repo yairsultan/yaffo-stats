@@ -11,7 +11,7 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  const c=await browser.newContext({viewport:{width,height:844},colorScheme});
  await c.addInitScript(()=>{window.events=[];window.addEventListener('pilot:navigation',e=>window.events.push(e.detail))});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))outside.push(r.url())});
- await p.goto(base);await p.waitForSelector('.gm');assert(p.url().endsWith('#/games'));assert.equal(await p.locator('.gm:not(.tech)').count(),2);assert.equal(await p.locator('.gm.tech').count(),1);assert(await p.locator('a.wbtn').count());assert((await p.locator('a.sched-cta').getAttribute('href')).endsWith('#/schedule'));
+ await p.goto(base);await p.waitForSelector('.who');assert(p.url().endsWith('#/games'));assert.equal(await p.locator('.gm').count(),0);assert(await p.locator('a.wbtn').count());assert((await p.locator('a.sched-cta').getAttribute('href')).endsWith('#/schedule'));await p.locator('a.sched-cta').click();await p.waitForSelector('.gm');assert.equal(await p.locator('.gm:not(.tech)').count(),2);assert.equal(await p.locator('.gm.tech').count(),1);
  if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-${width}.png`,fullPage:true});
  const gameLink=await p.locator('.gm').first().getAttribute('href');assert(gameLink.includes('2026-11-18-'));
  await p.locator('.gm').first().click();await p.waitForSelector('.sum');await p.evaluate(()=>{window.header=document.querySelector('#game-header');window.bottom=document.querySelector('.nav');window.scrollTo(0,170)});
@@ -41,7 +41,7 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
 }
 for (const width of [320, 360, 390, 430]) {
  const c = await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true});
- const p = await c.newPage(); await p.goto(base); await p.waitForSelector('.gm'); await p.locator('.gm').first().tap();
+ const p = await c.newPage(); await p.goto(base+'#/schedule'); await p.waitForSelector('.gm'); await p.locator('.gm').first().tap();
  for (const tab of ['players','flow','court','overview']) {
   await p.evaluate(()=>scrollTo(0,150)); const before=await p.evaluate(()=>scrollY);
   const a=p.locator(`.game-nav a[href*="/${tab}"]`); const box=await a.boundingBox();
@@ -53,6 +53,6 @@ for (const width of [320, 360, 390, 430]) {
 }
 assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
 // StrictMode duplicate mount and quarter filters never emit duplicate screen events.
-const c=await browser.newContext();await c.addInitScript(()=>{window.events=[];window.addEventListener('pilot:navigation',e=>events.push(e.detail))});const p=await c.newPage();await p.goto(base);await p.waitForSelector('.gm');await p.locator('.gm').first().click();await p.waitForSelector('.sum');await p.locator('.chips a').nth(2).click();await p.locator('.chips a').nth(3).click();assert.deepEqual(await p.evaluate(()=>events.map(e=>e.name)),['tab_view','game_open','tab_view']);await p.locator('.game-nav a').nth(1).click();await p.waitForFunction(()=>events.length===4);assert.deepEqual(await p.evaluate(()=>events.map(e=>e.name)),['tab_view','game_open','tab_view','tab_view']);await c.close();
+const c=await browser.newContext();await c.addInitScript(()=>{window.events=[];window.addEventListener('pilot:navigation',e=>events.push(e.detail))});const p=await c.newPage();await p.goto(base+'#/schedule');await p.waitForSelector('.gm');await p.locator('.gm').first().click();await p.waitForSelector('.sum');await p.locator('.chips a').nth(2).click();await p.locator('.chips a').nth(3).click();assert.deepEqual(await p.evaluate(()=>events.map(e=>e.name)),['tab_view','game_open','tab_view']);await p.locator('.game-nav a').nth(1).click();await p.waitForFunction(()=>events.length===4);assert.deepEqual(await p.evaluate(()=>events.map(e=>e.name)),['tab_view','game_open','tab_view','tab_view']);await c.close();
 console.log(JSON.stringify({configurations:results.length,errors,outsideRequests:outside,strictModeEvents:true}));fs.writeFileSync(artifacts+'/pilot-browser-tests.json',JSON.stringify({results,errors,outside,strictModeEvents:true},null,2));
 }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
