@@ -31,9 +31,9 @@ function FixtureRow({ fixture: f, next, now, table }) {
 const soonOf = d => { const days = Math.round((Date.parse(`${d}T00:00:00Z`) - Date.parse(`${nowText().slice(0, 10)}T00:00:00Z`)) / 864e5); return days <= 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`; };
 const dm = iso => { const [, m, d] = iso.split('-'); return `${Number(d)}.${Number(m)}`; };
 const rowChevron = <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>;
-// Past results, newest first, revealed by scrolling up above the last-game card. A technical result has no scoresheet, so it stays a plain row like everywhere else in the app.
+// Past results in timeline order: oldest at the top, most recent next to the last-game card, revealed by scrolling up above it. The W/L badge matches the league screen's team game history. A technical result has no scoresheet, so it stays a plain row like everywhere else in the app.
 function PastRow({ item }) {
-  const body = <><div className="gdate"><span>{dm(item.date)}</span><b>{item.home ? 'בית' : 'חוץ'}</b></div><div className="gbody"><div className="gopp">{item.oppName}</div><div className="ginfo">מחזור {item.round}</div></div><div className="gside"><div className={`gsc ${item.win ? 'gw' : 'gl'}`} dir="ltr">{item.usPts}:{item.oppPts}</div><div className="gtags"><span className={`gtag ${item.win ? 'gw' : 'gl'}`}>{item.win ? 'ניצחון' : 'הפסד'}</span>{item.tech ? <span className="gtag T">טכני</span> : null}</div></div>{rowChevron}</>;
+  const body = <><div className={`bdg ${item.win ? 'W' : 'L'}`} dir="ltr" aria-label={item.win ? 'ניצחון' : 'הפסד'}>{item.win ? 'W' : 'L'}</div><div className="gbody"><div className="gopp">{item.oppName}</div><div className="ginfo">מחזור {item.round} · {dm(item.date)} · {item.home ? 'בית' : 'חוץ'}{item.tech ? ' · טכני' : null}</div></div><div className={`gsc ${item.win ? 'gw' : 'gl'}`} dir="ltr">{item.usPts}:{item.oppPts}</div>{rowChevron}</>;
   if (!item.game) return <div className="grow past tech">{body}</div>;
   return <ScreenLink className="grow past link" to={gameURL(item.game)} aria-label={`${item.oppName} · נתוני המשחק המלאים`}>{body}</ScreenLink>;
 }
@@ -94,7 +94,7 @@ export function SeasonGames() {
   const last = played[played.length - 1];
   const { upcoming, next } = orderedFixtures(fixtures);
   const rest = next ? upcoming.filter(f => f !== next) : upcoming;
-  return <><SeasonHeader title={US} /><main className="gwrap">{played.length ? <div className="gpast">{[...played].reverse().map(item => <PastRow key={item.key} item={item} />)}</div> : null}{last ? <LastGame item={last} /> : null}{next ? <NextHero fixture={next} table={table} /> : null}{rest.map(f => <FutureRow key={`${f.d}-${f.o}`} fixture={f} table={table} />)}{fixtures.length ? <ScreenLink className="grow future link gall" to="/schedule"><div className="gbody"><div className="gopp">כל המשחקים</div><div className="ginfo">לוח המשחקים המלא</div></div>{rowChevron}</ScreenLink> : null}</main></>;
+  return <><SeasonHeader title={US} /><main className="gwrap">{played.length ? <div className="gpast">{played.map(item => <PastRow key={item.key} item={item} />)}</div> : null}{last ? <LastGame item={last} /> : null}{next ? <NextHero fixture={next} table={table} /> : null}{rest.map(f => <FutureRow key={`${f.d}-${f.o}`} fixture={f} table={table} />)}{fixtures.length ? <ScreenLink className="grow future link gall" to="/schedule"><div className="gbody"><div className="gopp">כל המשחקים</div><div className="ginfo">לוח המשחקים המלא</div></div>{rowChevron}</ScreenLink> : null}</main></>;
 }
 export function SeasonPlayers() {
   const { games } = useData();
