@@ -276,3 +276,11 @@ h2{font-size:16px;font-weight:800;line-height:1.3;margin:0 0 8px}
 .pill.ha,.tg .s .pill.ha,.fxr .fs .pill.ha,.who .pill.ha{display:inline-block;box-sizing:border-box;flex:none;width:44px;height:20px;padding:0;line-height:18px;font-size:12px;font-weight:700;text-align:center;border:1px solid transparent;background:var(--chip);color:var(--ink)}
 .pill.ha.away,.tg .s .pill.ha.away,.fxr .fs .pill.ha.away,.who .pill.ha.away{background:transparent;color:var(--mut);border-color:color-mix(in srgb,var(--mut) 45%,transparent)}
 .tg .s,.fxr .fs{height:20px}
+/* Full-schedule entry: standalone primary banner on the games screen */
+.sched-cta{margin:12px 14px 4px}
+/* Schedule screen: the fixture grid as a full list; future opponents link to that club's season screen */
+.schedule .fxr:first-child{border-top:0}
+.fxr .fn.fnl{display:flex;align-items:center;gap:4px;min-width:0}
+.fxr .fn.fnl .fn-t{min-width:0;font-weight:800;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxr .fn.fnl .chev{width:14px;height:14px;flex:none;color:var(--mut)}
+.fxr .fn.fnl:active{color:var(--ink)}
