@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import React from 'react';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { US, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, teamGames, leagueTable, swishStats } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
 function SeasonHeader({ title }) {
@@ -9,29 +9,47 @@ function SeasonHeader({ title }) {
   const wins = games.filter(g => g.us.pts > g.opponent.pts).length + tech.filter(g => g.win).length;
   return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>משחקים</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע</span></div></div></header>;
 }
-function Fixtures() {
-  const { fixtures, table } = useData();
-  const location = useLocation();
-  const [open, setOpen] = useState(new URLSearchParams(location.search).get('schedule') === 'full');
-  useEffect(() => setOpen(new URLSearchParams(location.search).get('schedule') === 'full'), [location.search]);
-  if (!fixtures.length) return null;
+const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const monthNames = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const dateOf = f => new Date(`${f.d}T12:00:00Z`);
+function nowText() {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
-  const now = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+function orderedFixtures(fixtures) {
+  const now = nowText();
   const ordered = [...fixtures].sort((a, b) => `${a.d}T${a.t}`.localeCompare(`${b.d}T${b.t}`));
   const upcoming = ordered.filter(f => `${f.d}T${f.t}` >= now);
-  const next = upcoming[0];
+  return { ordered, upcoming, next: upcoming[0], now };
+}
+function Waze({ fixture, small = false }) { return fixture.a ? <a className={small ? 'wic' : 'wbtn'} href={`https://waze.com/ul?q=${encodeURIComponent(fixture.a)}&navigate=yes`} target="_blank" rel="noreferrer" aria-label={`ניווט ב־Waze אל ${fixture.v}`}>{small ? <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2 4.5 21l7.5-4.2 7.5 4.2z" transform="rotate(30 12 12)" /></svg> : <>🧭 ניווט ב־Waze</>}</a> : <span className="wic off" aria-hidden="true" />; }
+// One fixture row. A future opponent with league data links to that club's season screen; past fixtures stay plain.
+function FixtureRow({ fixture: f, next, now, table }) {
+  const date = dateOf(f), row = teamByName(table, f.o);
+  const future = `${f.d}T${f.t}` >= now;
+  return <div className={`fxr${f === next ? ' next' : ''}`}><div className="fd"><b>{date.getUTCDate()}/{date.getUTCMonth() + 1}</b><span>{dayNames[date.getUTCDay()]}</span></div><div className="fm-main">{future && row ? <ScreenLink className="fn fnl" to={`/league/${row.id}`} aria-label={`${f.o} · כל משחקי הקבוצה העונה`}><span className="fn-t">{f.o}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink> : <div className="fn">{f.o}</div>}<div className="fs"><span className={`pill ha${f.h ? '' : ' away'}`}>{f.h ? 'בית' : 'חוץ'}</span><span className="ft2">{f.t}<span className="fv"> · {f.v}</span></span></div></div><div className="fb">{row ? <Balance row={row} /> : null}</div><Waze fixture={f} small /></div>;
+}
+function Fixtures() {
+  const { fixtures, table } = useData();
+  if (!fixtures.length) return null;
+  const { upcoming, next } = orderedFixtures(fixtures);
   if (!next) return null;
-  const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-  const monthNames = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
-  const dateOf = f => new Date(`${f.d}T12:00:00Z`);
-  const days = Math.round((Date.parse(`${next.d}T00:00:00Z`) - Date.parse(`${parts.year}-${parts.month}-${parts.day}T00:00:00Z`)) / 864e5);
+  const days = Math.round((Date.parse(`${next.d}T00:00:00Z`) - Date.parse(`${nowText().slice(0, 10)}T00:00:00Z`)) / 864e5);
   const soon = days <= 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`;
   const nd = dateOf(next);
-  function Waze({ fixture, small = false }) { return fixture.a ? <a className={small ? 'wic' : 'wbtn'} href={`https://waze.com/ul?q=${encodeURIComponent(fixture.a)}&navigate=yes`} target="_blank" rel="noreferrer" aria-label={`ניווט ב־Waze אל ${fixture.v}`}>{small ? <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2 4.5 21l7.5-4.2 7.5 4.2z" transform="rotate(30 12 12)" /></svg> : <>🧭 ניווט ב־Waze</>}</a> : <span className="wic off" aria-hidden="true" />; }
-  return <section className="card"><div className="nx"><span>המשחק הבא · מחזור {next.r}</span><span className="pill">{soon}</span></div><div className="who">{next.o} <span className={`pill ha${next.h ? '' : ' away'}`}>{next.h ? 'בית' : 'חוץ'}</span></div>{teamByName(table, next.o)?.gp > 0 && <div className="opp-bal"><Balance row={teamByName(table, next.o)} /><Form form={teamByName(table, next.o).form} /></div>}<div className="when">יום {dayNames[nd.getUTCDay()]}, {nd.getUTCDate()} ב{monthNames[nd.getUTCMonth()]} · {next.t} · {next.v}</div><div className="acts">{teamByName(table, next.o) && <ScreenLink className="prep-cta" to="/prep"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg></span><span className="pc-t">הכנה למשחק</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>}<Waze fixture={next} /></div><details className="fx" open={open} onToggle={e => setOpen(e.currentTarget.open)}><summary><span>לוח המשחקים המלא · {upcoming.length} משחקים נותרו</span><span>▾</span></summary>{ordered.map(f => { const date = dateOf(f), row = teamByName(table, f.o); return <div className={`fxr${f === next ? ' next' : ''}`} key={`${f.d}-${f.o}`}><div className="fd"><b>{date.getUTCDate()}/{date.getUTCMonth() + 1}</b><span>{dayNames[date.getUTCDay()]}</span></div><div className="fm-main"><div className="fn">{f.o}</div><div className="fs"><span className={`pill ha${f.h ? '' : ' away'}`}>{f.h ? 'בית' : 'חוץ'}</span><span className="ft2">{f.t}<span className="fv"> · {f.v}</span></span></div></div><div className="fb">{row ? <Balance row={row} /> : null}</div><Waze fixture={f} small /></div>; })}</details></section>;
+  return <><section className="card"><div className="nx"><span>המשחק הבא · מחזור {next.r}</span><span className="pill">{soon}</span></div><div className="who">{next.o} <span className={`pill ha${next.h ? '' : ' away'}`}>{next.h ? 'בית' : 'חוץ'}</span></div>{teamByName(table, next.o)?.gp > 0 && <div className="opp-bal"><Balance row={teamByName(table, next.o)} /><Form form={teamByName(table, next.o).form} /></div>}<div className="when">יום {dayNames[nd.getUTCDay()]}, {nd.getUTCDate()} ב{monthNames[nd.getUTCMonth()]} · {next.t} · {next.v}</div><div className="acts">{teamByName(table, next.o) && <ScreenLink className="prep-cta" to="/prep"><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg></span><span className="pc-t">הכנה למשחק</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>}<Waze fixture={next} /></div></section><ScreenLink className="prep-cta sched-cta" to="/schedule" aria-label={`לוח המשחקים המלא · ${upcoming.length} משחקים נותרו`}><span className="pc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span><span className="pc-t">לוח המשחקים המלא</span><svg className="pc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink></>;
+}
+export function Schedule() {
+  const { fixtures, table } = useData();
+  const hero = <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>לוח המשחקים המלא</h1></header>;
+  if (!fixtures.length) return <>{hero}<main className="card"><p className="empty">לוח המשחקים אינו זמין כרגע.</p></main></>;
+  const { ordered, next, now } = orderedFixtures(fixtures);
+  return <>{hero}<main><section className="card fx schedule">{ordered.map(f => <FixtureRow key={`${f.d}-${f.o}`} fixture={f} next={next} now={now} table={table} />)}</section></main></>;
 }
 export function SeasonGames() {
   const { games, league } = useData();
+  const [params] = useSearchParams();
+  if (params.get('schedule') === 'full') return <Navigate to="/schedule" replace />;
   const toISO = d => d.split('/').reverse().join('-');
   const chronological = [...games].sort((a, b) => toISO(a.d).localeCompare(toISO(b.d)));
   const tech = usTechLosses(league);
