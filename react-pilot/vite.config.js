@@ -4,6 +4,7 @@ import { copyFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 export default defineConfig({
   base: '/yaffo-stats/',
+  define: { __APP_VERSION__: JSON.stringify(process.env.VITE_APP_VERSION || '') },
   plugins: [react(), {
     name: 'serve-unchanged-source-data',
     configureServer(server) {
