@@ -28,7 +28,12 @@ function NavigationEffects() {
   useLayoutEffect(() => {
     const before = previous.current;
     const sameGame = gamePart(before?.pathname || '') && gamePart(before.pathname) === gamePart(location.pathname);
-    const y = type === 'POP' ? savedScroll.get(location.key) || 0 : (sameGame || before?.pathname === location.pathname) ? pendingScroll ?? window.scrollY : 0;
+    let y = type === 'POP' ? savedScroll.get(location.key) || 0 : (sameGame || before?.pathname === location.pathname) ? pendingScroll ?? window.scrollY : 0;
+    // The games tab opens anchored at the last-game card (its approved opening state); past results sit above it and are revealed by scrolling up. Refresh and Back/Forward still restore the saved position.
+    if (location.pathname === '/games' && !(type === 'POP' && savedScroll.has(location.key))) {
+      const anchor = document.getElementById('games-anchor');
+      if (anchor && document.querySelector('.gpast')) y = Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - 8);
+    }
     const root = document.getElementById('route-body');
     root.style.minHeight = y ? `${y + innerHeight}px` : '';
     window.scrollTo(0, y);

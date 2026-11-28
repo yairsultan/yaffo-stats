@@ -145,3 +145,26 @@ export function prepInsights(league, swish, id) {
 export function nextFixture(fixtures, nowText) {
   return [...(fixtures || [])].sort((a, b) => `${a.d}T${a.t}`.localeCompare(`${b.d}T${b.t}`)).find(f => `${f.d}T${f.t}` >= nowText) || null;
 }
+
+// All our played games (scoresheet games + technical results) in chronological order.
+// Round = order played, which matches the league rounds while no postponement is pending;
+// fixtures.json carries the official round numbers for future games.
+// Home/away and the technical result come from league.json (IBBA data), matched by date.
+export function usPlayedList(games, league) {
+  const toISO = d => d.split('/').reverse().join('-');
+  const nameOf = id => league?.teams?.find(t => t.id === id)?.name;
+  const items = [];
+  for (const g of games) {
+    const iso = toISO(g.d);
+    const lg = (league?.games || []).find(x => x.d === iso && (x.h === US_ID || x.a === US_ID));
+    const home = lg ? lg.h === US_ID : g.t[0].us;
+    items.push({ key: g.id, date: iso, game: g, tech: false, home, win: g.us.pts > g.opponent.pts, usPts: g.us.pts, oppPts: g.opponent.pts, oppName: g.opponent.n, homeName: home ? US : g.opponent.n, awayName: home ? g.opponent.n : US, homePts: home ? g.us.pts : g.opponent.pts, awayPts: home ? g.opponent.pts : g.us.pts });
+  }
+  for (const t of usTechLosses(league)) {
+    const home = t.h === US_ID;
+    items.push({ key: `tech-${t.d}`, date: t.d, game: null, tech: true, home, win: t.win, usPts: home ? t.hs : t.as, oppPts: home ? t.as : t.hs, oppName: nameOf(home ? t.a : t.h), homeName: nameOf(t.h), awayName: nameOf(t.a), homePts: t.hs, awayPts: t.as });
+  }
+  items.sort((a, b) => a.date.localeCompare(b.date));
+  items.forEach((item, i) => { item.round = i + 1; });
+  return items;
+}
