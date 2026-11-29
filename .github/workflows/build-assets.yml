@@ -1,0 +1,44 @@
+name: Rebuild production assets
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - 'react-pilot/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: react-pilot/package-lock.json
+      - name: Install
+        working-directory: react-pilot
+        run: npm ci
+      - name: Unit tests
+        working-directory: react-pilot
+        run: npm test
+      - name: Production build
+        working-directory: react-pilot
+        run: npm run build:production
+      - name: Commit regenerated assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$GITHUB_REF_NAME"
+          git add -- $(ls index.html version.json pilot-*.js pilot-*.css vendor-*.js react-dom-*.js rolldown-*.js 2>/dev/null)
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit"
+          else
+            git commit -m "chore: rebuild production assets"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
