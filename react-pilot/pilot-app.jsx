@@ -21,7 +21,7 @@ if (production && typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__) {
     location.replace(url.href);
   }).catch(() => { /* A failed check never blocks the site. */ });
 }
-const palettes = [['זהב וכחול','#ffc233','#4d9bff','#0a1730','#10264d'],['כתום יפו','#ff7a1a','#38bdf8','#1c1108','#3b1d09'],['ירוק מגרש','#34d399','#f472b6','#041a14','#0b3b2e'],['אדום וסגול','#f43f5e','#a78bfa','#16081a','#2d1038'],['טורקיז ופחם','#22d3ee','#94a3b8','#0b1116','#1a2733']];
+const palettes = [['טרקוטה וכחול קהה','#C96A45','#4d9bff','#101B30','#1B2A44'],['כתום יפו','#ff7a1a','#38bdf8','#1c1108','#3b1d09'],['ירוק מגרש','#34d399','#f472b6','#041a14','#0b3b2e'],['אדום וסגול','#f43f5e','#a78bfa','#16081a','#2d1038'],['טורקיז ופחם','#22d3ee','#94a3b8','#0b1116','#1a2733']];
 try { const selected = Number(localStorage.getItem('pal')); if (Number.isInteger(selected) && palettes[selected]) { const p = palettes[selected]; ['--us', '--them', '--h1', '--h2'].forEach((key, i) => document.documentElement.style.setProperty(key, p[i + 1])); } } catch { /* Storage may be disabled. Default colors remain usable. */ }
 function GameIndex() { const location = useLocation(); return <Navigate to={`overview${location.search}`} replace />; }
 function Application() {
