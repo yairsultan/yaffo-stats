@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>העדפות מדידה | הפועל יפו צעירים</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f5;color:#1e2b3b;font:16px/1.55 system-ui,Arial,sans-serif}main{width:min(100% - 32px,460px);margin:clamp(20px,8vh,80px) auto;background:#fff;border:1px solid #d6dfe8;border-radius:18px;padding:clamp(18px,5vw,28px)}h1{font-size:1.65rem;line-height:1.2;margin:.35rem 0 .8rem}p{margin:.6rem 0 1rem}.club{font-weight:700;color:#214e7c}.state{margin:1.25rem 0;padding:.75rem;border-radius:9px;background:#edf3f9;font-weight:700}.state.off{background:#edf7f1;color:#185337}.actions{display:grid;gap:10px}button,a{font:inherit}button{min-height:48px;border:1px solid #244b75;border-radius:9px;background:#244b75;color:#fff;padding:.55rem .8rem;font-weight:700;cursor:pointer}button.secondary{background:#fff;color:#244b75}a{display:inline-block;color:#244b75;margin-top:1.15rem}button:focus-visible,a:focus-visible{outline:3px solid #c75b25;outline-offset:3px}[hidden]{display:none!important}.small{font-size:.9rem;color:#465a6d;margin:1rem 0 0}
+</style>
+</head>
+<body>
+<main>
+<div class="club">הפועל יפו צעירים</div>
+<h1>ביקורים בלי מדידה</h1>
+<p>אפשר להחריג את הביקורים הבאים מהסטטיסטיקה של אתר הקבוצה, בדפדפן שבו הדף הזה פתוח.</p>
+<p id="status" class="state" role="status" aria-live="polite">אם הכפתור לא מופיע, יש לפתוח את הדף בדפדפן שתומך ב־JavaScript.</p>
+<div class="actions">
+<button id="disable" type="button" hidden>להחריג את הביקורים שלי</button>
+<button id="enable" class="secondary" type="button" hidden>לבטל את ההחרגה</button>
+</div>
+<p class="small">ההחרגה לא משנה נתונים קודמים. אם נכנסים מדפדפן או ממכשיר נוסף, צריך להפעיל אותה גם שם. ניקוי נתוני האתר מאפס אותה.</p>
+<a href="./">חזרה לאתר הקבוצה</a>
+</main>
+<script>
+(() => {
+  const key = 'yaffo-stats.analytics.opt-out';
+  const status = document.getElementById('status');
+  const disable = document.getElementById('disable');
+  const enable = document.getElementById('enable');
+  function render() {
+    const disabled = localStorage.getItem(key) === '1';
+    status.textContent = disabled ? 'ההחרגה פעילה בדפדפן הזה.' : 'לא הופעלה החרגה בדפדפן הזה.';
+    status.classList.toggle('off', disabled);
+    disable.hidden = disabled;
+    enable.hidden = !disabled;
+  }
+  function showError() {
+    status.textContent = 'לא הצלחנו לשמור או לבדוק את ההעדפה. כדאי לפתוח את הדף בדפדפן הרגיל ולנסות שוב.';
+    status.classList.remove('off');
+    disable.hidden = false;
+    enable.hidden = false;
+  }
+  function setDisabled(disabled) {
+    try {
+      if (disabled) localStorage.setItem(key, '1');
+      else localStorage.removeItem(key);
+      if ((localStorage.getItem(key) === '1') !== disabled) throw new Error('Preference did not persist');
+      render();
+      (disabled ? enable : disable).focus();
+    } catch { showError(); }
+  }
+  disable.addEventListener('click', () => setDisabled(true));
+  enable.addEventListener('click', () => setDisabled(false));
+  addEventListener('pageshow', () => { try { render(); } catch { showError(); } });
+})();
+</script>
+</body>
+</html>
