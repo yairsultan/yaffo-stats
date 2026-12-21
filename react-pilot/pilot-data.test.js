@@ -115,7 +115,7 @@ import { usPlayedList } from './pilot-data.js';
 test('played list merges scoresheets and the technical result, chronological with rounds, home/away from the league', () => {
   const items = usPlayedList(games, league);
   assert.equal(items.length, games.length + usTechLosses(league).length);
-  assert.deepEqual(items.map(i => i.round), Array.from({length:items.length}, (_,i)=>i+1));
+  assert.deepEqual(items.map(i => i.round), items.map((i,n) => i.game?.r ?? n+1));
   assert(items[0].tech); assert.equal(items[0].game, null); assert.equal(items[0].home, false);
   assert.equal(items[0].oppName, 'הפועל מודיעין בארות'); assert.equal(items[0].usPts, 8); assert.equal(items[0].oppPts, 42);
   assert.equal(items[1].home, true); assert.equal(items[1].homePts, 62); assert.equal(items[1].awayPts, 72);
@@ -124,4 +124,11 @@ test('played list merges scoresheets and the technical result, chronological wit
   assert.equal(last.date, '2026-11-18'); assert.equal(last.home, false); assert.equal(last.win, false);
   assert.equal(last.homeName, 'הפועל אזור חממי'); assert.equal(last.awayName, 'הפועל יפו צעירים');
   assert.equal(last.homePts, 61); assert.equal(last.awayPts, 53); assert(last.game);
+});
+
+
+test('postponed round 4 keeps its official round and does not renumber round 6', () => {
+  const items = usPlayedList(games, league, fixtures);
+  assert.equal(items.find(i=>i.date==='2026-12-21').round, 4);
+  assert.equal(items.find(i=>i.date==='2026-12-16').round, 6);
 });
