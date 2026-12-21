@@ -113,6 +113,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 th button{border:0;background:transparent;color:inherit;font:inherit;padding:4px;cursor:pointer}
 .cmp .l{white-space:nowrap}
 .score-ratio{direction:ltr;unicode-bidi:isolate;display:inline-block;font-size:14px}
+.score-ratio .estimate-tag{display:block;font-size:10px;line-height:1.2}
 
 .bal{display:inline-block;direction:ltr;unicode-bidi:isolate;min-width:42px;text-align:center;padding:2px 9px;border-radius:10px;font-size:13px;font-weight:900;color:var(--badge-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bal.pos{background:var(--win)}.bal.neg{background:var(--loss)}.bal.even{background:var(--mut)}
