@@ -116,16 +116,22 @@ export function swishStats(swish, g) {
   const s = swish?.games?.[`${g.d}|${g.h}|${g.a}`];
   return s ? { h: statObj(s.h), a: statObj(s.a) } : null;
 }
-// Average per game for and against one team, from games with Swish stats. Technical results are excluded.
+// Official on-court scores and detailed team stats have independent coverage.
 export function teamProfile(league, swish, id) {
-  const rows = (league?.games || []).filter(g => !g.tech && g.hs !== undefined && (g.h === id || g.a === id)).map(g => {
-    const s = swishStats(swish, g); if (!s) return null;
+  const scores = [], details = [];
+  for (const g of league?.games || []) {
+    if (g.tech || !Number.isFinite(g.hs) || !Number.isFinite(g.as) || (g.h !== id && g.a !== id)) continue;
     const home = g.h === id;
-    return { f: home ? s.h : s.a, o: home ? s.a : s.h, pts: home ? g.hs : g.as, ptsA: home ? g.as : g.hs };
-  }).filter(Boolean);
-  if (!rows.length) return null;
-  const avg = pick => rows.reduce((n, r) => n + pick(r), 0) / rows.length;
-  return { n: rows.length, pts: avg(r => r.pts), ptsA: avg(r => r.ptsA), p3: avg(r => r.f.p3), p2: avg(r => r.f.p2), ft: avg(r => r.f.ft), fouls: avg(r => r.f.fouls), p3A: avg(r => r.o.p3), p2A: avg(r => r.o.p2), ftA: avg(r => r.o.ft) };
+    scores.push({ pts: home ? g.hs : g.as, ptsA: home ? g.as : g.hs });
+    const s = swishStats(swish, g);
+    if (s) details.push({ f: home ? s.h : s.a, o: home ? s.a : s.h });
+  }
+  if (!scores.length) return null;
+  const avg = (rows, pick) => rows.length ? rows.reduce((n, r) => n + pick(r), 0) / rows.length : null;
+  return { n: details.length, scoreN: scores.length,
+    pts: avg(scores, r => r.pts), ptsA: avg(scores, r => r.ptsA),
+    p3: avg(details, r => r.f.p3), p2: avg(details, r => r.f.p2), ft: avg(details, r => r.f.ft), fouls: avg(details, r => r.f.fouls),
+    p3A: avg(details, r => r.o.p3), p2A: avg(details, r => r.o.p2), ftA: avg(details, r => r.o.ft) };
 }
 // key, label, true when a higher number is worse for the team.
 export const PREP_METRICS = [['ptsA', 'נקודות שספגו', true], ['p2A', 'סלי 2 שספגו', true], ['p3A', 'שלשות שספגו', true], ['ftA', 'עונשין שספגו', true], ['fouls', 'עבירות', true], ['pts', 'נקודות שקלעו', false], ['p2', 'סלי 2 שקלעו', false], ['p3', 'שלשות שקלעו', false], ['ft', 'עונשין שקלעו', false]];
@@ -135,7 +141,10 @@ export function prepInsights(league, swish, id) {
   const mine = teamProfile(league, swish, id);
   if (!mine || profiles.length < 3) return { weak: [], strong: [] };
   const rows = PREP_METRICS.map(([key, label, highBad]) => {
-    const mean = profiles.reduce((n, p) => n + p[key] * p.n, 0) / profiles.reduce((n, p) => n + p.n, 0);
+    const size = key === 'pts' || key === 'ptsA' ? 'scoreN' : 'n';
+    const available = profiles.filter(p => p[size] > 0);
+    if (mine[size] === 0 || available.length < 3) return null;
+    const mean = available.reduce((n, p) => n + p[key] * p[size], 0) / available.reduce((n, p) => n + p[size], 0);
     if (!mean) return null;
     const gap = (mine[key] - mean) / mean * (highBad ? 1 : -1);
     return { key, label, value: mine[key], mean, gap, pct: Math.round(Math.abs(gap) * 100) };

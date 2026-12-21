@@ -1,13 +1,14 @@
 import React from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { US, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats } from './pilot-data.js';
+import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
 function SeasonHeader({ title }) {
-  const { games, league } = useData();
+  const { games, league, table } = useData();
   const tech = usTechLosses(league);
-  const total = games.length + tech.length;
-  const wins = games.filter(g => g.us.pts > g.opponent.pts).length + tech.filter(g => g.win).length;
-  return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>משחקים</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע</span></div></div></header>;
+  const official = table.find(row => row.id === US_ID);
+  const total = official?.gp ?? games.length + tech.length;
+  const wins = official?.w ?? games.filter(g => g.us.pts > g.opponent.pts).length + tech.filter(g => g.win).length;
+  return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>{official ? "תוצאות רשמיות" : "משחקים"}</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע לפי טפסים</span></div></div></header>;
 }
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dateOf = f => new Date(`${f.d}T12:00:00Z`);
@@ -107,13 +108,13 @@ export function SeasonPlayers() {
 export function SeasonTeam() {
   const { games } = useData();
   const teamA = { col: 'var(--usT)', hex: 'var(--us)' }, teamB = { col: 'var(--themT)', hex: 'var(--them)' };
-  return <><SeasonHeader title="נתוני הקבוצה" /><main className="card"><h2>ממוצע למשחק</h2><div className="team-labels"><b style={{ color: teamA.col }}>{US}</b><b style={{ color: teamB.col }}>יריבות</b></div>{[['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין שנקלעו'], ['fl', 'עבירות אישיות']].map(([k, label]) => <Comparison key={k} label={label} a={average(games, g => g.us[k])} b={average(games, g => g.opponent[k])} teamA={teamA} teamB={teamB} low={k === 'fl'} />)}</main><main><MarginChart /></main></>;
+  return <><SeasonHeader title="נתוני הקבוצה" /><main className="card"><h2>ממוצע למשחק</h2><p className="mini average-note">לפי {games.length} משחקים עם טופס משחק, ללא תוצאות טכניות.</p><div className="team-labels"><b style={{ color: teamA.col }}>{US}</b><b style={{ color: teamB.col }}>יריבות</b></div>{[['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין שנקלעו'], ['fl', 'עבירות אישיות']].map(([k, label]) => <Comparison key={k} label={label} a={average(games, g => g.us[k])} b={average(games, g => g.opponent[k])} teamA={teamA} teamB={teamB} low={k === 'fl'} />)}</main><main><MarginChart /></main></>;
                                                     }
 
 export function SeasonLeague() {
   const { table, league } = useData();
   if (!table.length) return <><SeasonHeader title="מצב הליגה" /><main className="card"><p className="empty">נתוני הליגה אינם זמינים כרגע.</p></main></>;
-  return <><SeasonHeader title="מצב הליגה" /><main><section className="card lt-card"><h2>טבלה ומאזן</h2><div className="lt-head" aria-hidden="true"><span /><span>קבוצה</span><span className="c-gp">מש׳</span><span className="c-avg">קלעה</span><span className="c-avg">ספגה</span><span>מאזן</span><span>הפרש</span><span /></div>{table.map((r, i) => <ScreenLink className={`tr${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}><span className="no">{i + 1}</span><span className="tn"><span className="nm">{r.name}</span><span className="tf"><Form form={r.form} /></span></span><span className="c-gp num">{r.gp}</span><span className="c-avg num">{round1(r.ppg)}</span><span className="c-avg num">{round1(r.papg)}</span><span className="c-bal"><Balance row={r} /></span><span className={`diff num ${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}`} dir="ltr">{r.diff > 0 ? '+' : ''}{r.diff}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>)}</section></main></>;
+  return <><SeasonHeader title="מצב הליגה" /><main><section className="card lt-card"><h2>טבלה ומאזן</h2><p className="mini average-note">קלעה וספגה: ממוצעים למשחקים ששוחקו, ללא תוצאות טכניות. מספר המשחקים, המאזן וההפרש כוללים אותן.</p><div className="lt-head" aria-hidden="true"><span /><span>קבוצה</span><span className="c-gp">מש׳</span><span className="c-avg">קלעה</span><span className="c-avg">ספגה</span><span>מאזן</span><span>הפרש</span><span /></div>{table.map((r, i) => <ScreenLink className={`tr${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}><span className="no">{i + 1}</span><span className="tn"><span className="nm">{r.name}</span><span className="tf"><Form form={r.form} />{r.tech > 0 ? <span className="mini average-count">{r.agp} לממוצע</span> : null}</span></span><span className="c-gp num">{r.gp}</span><span className="c-avg num">{round1(r.ppg)}</span><span className="c-avg num">{round1(r.papg)}</span><span className="c-bal"><Balance row={r} /></span><span className={`diff num ${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}`} dir="ltr">{r.diff > 0 ? '+' : ''}{r.diff}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>)}</section></main></>;
 }
 export function LeagueTeam() {
   const { table, league, games, swish } = useData();
