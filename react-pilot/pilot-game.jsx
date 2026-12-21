@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
-import { QUARTERS, TABS, quarterPoints, stats, round1, parseQuarter, quarterSearch, bestPlayer, minuteAt, scoreAt, gameURL } from './pilot-data.js';
+import { QUARTERS, TABS, quarterPoints, stats, round1, parseQuarter, quarterSearch, bestPlayer, minuteAt, scoreAt, gameURL, playerFoulState } from './pilot-data.js';
 import { useData, ScreenLink, Comparison, NotFound } from './pilot-ui.jsx';
 export function GameLayout() {
   const { games } = useData(), { gameId } = useParams(), location = useLocation();
@@ -18,9 +18,22 @@ export function Overview() {
   const fta = !q && game.fta;
   return <><section className="card sum" aria-label={`סיכום ${QUARTERS[q]}`}><div className="sum-head"><h2>{QUARTERS[q]}</h2><span>{outcome}</span></div><div className="sum-score"><div className="sum-team" style={{ color: a.col }}>{a.n}<b>{pa}</b></div><span className="sum-vs">מול</span><div className="sum-team" style={{ color: b.col }}>{b.n}<b>{pb}</b></div></div><div className="sum-note">{q ? <>{pa === pb ? 'ללא הפרש' : <>יתרון של <b>{Math.abs(pa - pb)}</b> ל{pa > pb ? a.sh : b.sh}</>}</> : <>הרבע המכריע: <b>רבע {decisive}</b> · {winner.sh} {quarterPoints(winner, decisive)} מול {loser.sh} {quarterPoints(loser, decisive)}{winner.t3 > loser.t3 && <><br />שלשות: {winner.sh} {winner.t3} מול {loser.sh} {loser.t3}</>}</>}</div></section><section className="card mvp"><div className="n" style={{ color: best.team.col }}>{best.s.pts}</div><div><small>{q ? 'מוביל הרבע' : 'שחקן המשחק'}</small><b>{best.player.nm}</b> · {best.team.sh}<small>{best.s.t3} שלשות · {best.s.t2} סלי 2 · {best.s.ft} עונשין</small></div></section><section className="card"><h2>השוואה · {QUARTERS[q]}</h2>{[['t3', 'שלשות'], ['t2', 'סלי 2']].map(([k, label]) => <Comparison key={k} label={label} a={sa[k]} b={sb[k]} teamA={a} teamB={b} />)}{fta ? <><Comparison label="עונשין · קליעות/זריקות" a={sa.ft} b={sb.ft} displayA={<span className="score-ratio">{sa.ft}/{fta[0]} <small className="estimate-tag">(משוער)</small></span>} displayB={<span className="score-ratio">{sb.ft}/{fta[1]} <small className="estimate-tag">(משוער)</small></span>} teamA={a} teamB={b} /><Comparison label="עונשין · אחוזים" a={fta[0] ? sa.ft / fta[0] * 100 : 0} b={fta[1] ? sb.ft / fta[1] * 100 : 0} displayA={<span className="score-ratio">{round1(fta[0] ? sa.ft / fta[0] * 100 : 0)}%</span>} displayB={<span className="score-ratio">{round1(fta[1] ? sb.ft / fta[1] * 100 : 0)}%</span>} teamA={a} teamB={b} /></> : <Comparison label="עונשין שנקלעו" a={sa.ft} b={sb.ft} teamA={a} teamB={b} />}{!q && <Comparison label="עבירות אישיות" a={a.fl} b={b.fl} teamA={a} teamB={b} low />}</section></>;
 }
+function PlayerFoulMark({ player }) {
+  const { kind, count } = playerFoulState(player);
+  if (kind === 'dnp') return <span className="player-fouls foul-note" data-fouls="dnp">לא שיחק</span>;
+  if (kind === 'unknown') return <span className="player-fouls foul-note" data-fouls="unknown">עבירות: אין נתון</span>;
+  return <span className="player-fouls" data-fouls={count}>
+    <span>עבירות במשחק: <b>{count}</b></span>
+    <span className="foul-circles" aria-hidden="true">{Array.from({ length: Math.max(5, count) }, (_, i) => <i className={i < count ? 'is-filled' : ''} key={i} />)}</span>
+    {player.gp === 0 ? <span className="foul-note">· לא שיחק</span> : null}
+  </span>;
+}
 export function GamePlayers() {
   const { game, q } = useOutletContext();
-  return [...game.t].sort((a, b) => Number(b.us) - Number(a.us)).map(team => <section className="card" key={team.n}><h2 style={{ color: team.col }}>{team.n}</h2>{team.pl.map(player => ({ player, s: stats(player.ev, q) })).sort((a, b) => b.s.pts - a.s.pts || a.player.n - b.player.n).map(({ player: p, s }) => <details className="pr" key={`${q}-${p.n}`}><summary><span className="no">{p.n}</span><div><div className="nm">{p.nm}</div><div className="sub">{s.t3} שלשות · {s.t2} סלי 2 · {s.ft} עונשין</div></div><b className="pt" style={{ color: s.pts ? team.col : 'var(--mut)' }}>{s.pts}</b></summary><div className="dt">{[1, 2, 3, 4].map(quarter => <React.Fragment key={quarter}>רבע {quarter}: <b>{stats(p.ev, quarter).pts}</b>{quarter < 4 ? ' · ' : ''}</React.Fragment>)}<br />עבירות: <span className="dots">{[0, 1, 2, 3, 4].map(i => <i key={i} className={i < p.f.length ? 'on' : ''} />)}</span> {p.f.length}</div></details>)}</section>);
+  return [...game.t].sort((a, b) => Number(b.us) - Number(a.us)).map(team => <section className="card" key={team.n}><h2 style={{ color: team.col }}>{team.n}</h2>{team.pl.map(player => ({ player, s: stats(player.ev, q) })).sort((a, b) => b.s.pts - a.s.pts || a.player.n - b.player.n).map(({ player: p, s }) => <details className="pr" key={`${q}-${p.n}`}>
+    <summary><span className="no">{p.n}</span><div><div className="nm">{p.nm}</div><div className="sub">{s.t3} שלשות · {s.t2} סלי 2 · {s.ft} עונשין</div><PlayerFoulMark player={p} /></div><b className="pt" style={{ color: s.pts ? team.col : 'var(--mut)' }}>{s.pts}</b></summary>
+    <div className="dt">{[1, 2, 3, 4].map(quarter => <React.Fragment key={quarter}>רבע {quarter}: <b>{stats(p.ev, quarter).pts}</b>{quarter < 4 ? ' · ' : ''}</React.Fragment>)}</div>
+  </details>)}</section>);
 }
 export function GameFlow() {
   const { game, q } = useOutletContext(), [minute, setMinute] = useState(40);
