@@ -114,7 +114,8 @@ export function teamGames(league, id) {
 const statObj = ([ft, p2, p3, fouls]) => ({ ft, p2, p3, fouls });
 export function swishStats(swish, g) {
   const s = swish?.games?.[`${g.d}|${g.h}|${g.a}`];
-  return s ? { h: statObj(s.h), a: statObj(s.a) } : null;
+  const valid = values => Array.isArray(values) && values.length === 4 && values.every(v => Number.isInteger(v) && v >= 0);
+  return valid(s?.h) && valid(s?.a) ? { h: statObj(s.h), a: statObj(s.a) } : null;
 }
 // Official on-court scores and detailed team stats have independent coverage.
 export function teamProfile(league, swish, id) {
@@ -135,16 +136,33 @@ export function teamProfile(league, swish, id) {
 }
 // key, label, true when a higher number is worse for the team.
 export const PREP_METRICS = [['ptsA', 'נקודות שספגו', true], ['p2A', 'סלי 2 שספגו', true], ['p3A', 'שלשות שספגו', true], ['ftA', 'עונשין שספגו', true], ['fouls', 'עבירות', true], ['pts', 'נקודות שקלעו', false], ['p2', 'סלי 2 שקלעו', false], ['p3', 'שלשות שקלעו', false], ['ft', 'עונשין שקלעו', false]];
-// Weak and strong points: biggest gaps from the league average, in percent, among teams that have Swish stats.
+const profileSample = key => key === 'pts' || key === 'ptsA' ? 'scoreN' : 'n';
+const leagueTeamProfiles = (league, swish) => (league?.teams || []).map(t => teamProfile(league, swish, t.id)).filter(Boolean);
+function weightedMean(profiles, key) {
+  const size = profileSample(key);
+  const available = profiles.filter(p => p[size] > 0 && Number.isFinite(p[key]));
+  const observations = available.reduce((n, p) => n + p[size], 0);
+  return observations ? available.reduce((n, p) => n + p[key] * p[size], 0) / observations : null;
+}
+export function teamLeagueBenchmark(league, swish, id) {
+  const profiles = leagueTeamProfiles(league, swish);
+  const teams = new Set((league?.teams || []).map(t => t.id));
+  const finals = (league?.games || []).filter(g => !g.tech && Number.isFinite(g.hs) && Number.isFinite(g.as) && teams.has(g.h) && teams.has(g.a));
+  const baseline = Object.fromEntries(PREP_METRICS.map(([key]) => [key, weightedMean(profiles, key)]));
+  return {
+    team: teamProfile(league, swish, id), baseline,
+    scoreGames: finals.length, detailGames: finals.filter(g => swishStats(swish, g)).length,
+  };
+}
+// Weak and strong points: biggest gaps from the same game-weighted league average.
 export function prepInsights(league, swish, id) {
-  const profiles = (league?.teams || []).map(t => teamProfile(league, swish, t.id)).filter(Boolean);
+  const profiles = leagueTeamProfiles(league, swish);
   const mine = teamProfile(league, swish, id);
   if (!mine || profiles.length < 3) return { weak: [], strong: [] };
   const rows = PREP_METRICS.map(([key, label, highBad]) => {
-    const size = key === 'pts' || key === 'ptsA' ? 'scoreN' : 'n';
-    const available = profiles.filter(p => p[size] > 0);
-    if (mine[size] === 0 || available.length < 3) return null;
-    const mean = available.reduce((n, p) => n + p[key] * p[size], 0) / available.reduce((n, p) => n + p[size], 0);
+    const size = profileSample(key);
+    if (mine[size] === 0 || profiles.filter(p => p[size] > 0).length < 3) return null;
+    const mean = weightedMean(profiles, key);
     if (!mean) return null;
     const gap = (mine[key] - mean) / mean * (highBad ? 1 : -1);
     return { key, label, value: mine[key], mean, gap, pct: Math.round(Math.abs(gap) * 100) };

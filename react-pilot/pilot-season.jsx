@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats } from './pilot-data.js';
+import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, teamLeagueBenchmark } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
 function SeasonHeader({ title }) {
   const { games, league, table } = useData();
@@ -116,6 +116,35 @@ export function SeasonLeague() {
   if (!table.length) return <><SeasonHeader title="מצב הליגה" /><main className="card"><p className="empty">נתוני הליגה אינם זמינים כרגע.</p></main></>;
   return <><SeasonHeader title="מצב הליגה" /><main><section className="card lt-card"><h2>טבלה ומאזן</h2><p className="mini average-note">קלעה וספגה: ממוצעים למשחקים ששוחקו, ללא תוצאות טכניות. מספר המשחקים, המאזן וההפרש כוללים אותן.</p><div className="lt-head" aria-hidden="true"><span /><span>קבוצה</span><span className="c-gp">מש׳</span><span className="c-avg">קלעה</span><span className="c-avg">ספגה</span><span>מאזן</span><span>הפרש</span><span /></div>{table.map((r, i) => <ScreenLink className={`tr${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}><span className="no">{i + 1}</span><span className="tn"><span className="nm">{r.name}</span><span className="tf"><Form form={r.form} />{r.tech > 0 ? <span className="mini average-count">{r.agp} לממוצע</span> : null}</span></span><span className="c-gp num">{r.gp}</span><span className="c-avg num">{round1(r.ppg)}</span><span className="c-avg num">{round1(r.papg)}</span><span className="c-bal"><Balance row={r} /></span><span className={`diff num ${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}`} dir="ltr">{r.diff > 0 ? '+' : ''}{r.diff}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>)}</section></main></>;
 }
+const benchmarkSummary = [
+  ['pts', 'נקודות שקלעה'], ['ptsA', 'נקודות שספגה'], ['p3', 'שלשות שקלעה'],
+];
+const benchmarkMore = [
+  ['p2', 'סלי 2 שקלעה'], ['ft', 'עונשין שקלעה'], ['p3A', 'שלשות שספגה'],
+  ['p2A', 'סלי 2 שספגה'], ['ftA', 'עונשין שספגה'], ['fouls', 'עבירות שביצעה'],
+];
+function BenchmarkTable({ metrics, team, baseline, label }) {
+  const value = x => Number.isFinite(x) ? round1(x).toFixed(1) : <span aria-label="אין נתונים">–</span>;
+  return <table className="benchmark-table" aria-label={label}><thead><tr><th scope="col">מדד</th><th scope="col">הקבוצה</th><th scope="col">הליגה</th></tr></thead><tbody>{metrics.map(([key, name]) => <tr key={key} data-metric={key}><th scope="row">{name}</th><td className="benchmark-team" dir="ltr">{value(team?.[key])}</td><td dir="ltr">{value(baseline[key])}</td></tr>)}</tbody></table>;
+}
+function TeamLeagueCard({ league, swish, teamId }) {
+  const { team, baseline, scoreGames, detailGames } = teamLeagueBenchmark(league, swish, teamId);
+  const scoreN = team?.scoreN ?? 0, detailN = team?.n ?? 0;
+  const separate = scoreN !== detailN || scoreGames !== detailGames;
+  return <section className="card team-benchmark" aria-labelledby="team-benchmark-title">
+    <h2 id="team-benchmark-title">הקבוצה מול הליגה</h2>
+    <div className="mini benchmark-counts">{separate ? <>
+      <div data-sample="score">נקודות · קבוצה: {scoreN} · ליגה: {scoreGames}</div>
+      <div data-sample="detail">קליעות ועבירות · קבוצה: {detailN} · ליגה: {detailGames}</div>
+    </> : <div data-sample="all">ממוצע למשחק · קבוצה: {scoreN} · ליגה: {scoreGames}</div>}</div>
+    {!scoreN ? <p className="mini benchmark-counts">עדיין אין לקבוצה תוצאות ממשחקים ששוחקו.</p> : null}
+    <BenchmarkTable metrics={benchmarkSummary} team={team} baseline={baseline} label="מדדים עיקריים" />
+    <details className="benchmark-details"><summary>כל המדדים <span aria-hidden="true">⌄</span></summary>
+      <BenchmarkTable metrics={benchmarkMore} team={team} baseline={baseline} label="קליעות ועבירות נוספות" />
+      <p className="mini benchmark-counts">ממוצעים למשחק ללא תוצאות טכניות. ממוצע הליגה משוקלל לפי משחקים וכולל את כל הקבוצות. קליעות ועבירות מבוססות על משחקים עם נתונים בלבד.</p>
+    </details>
+  </section>;
+}
 export function LeagueTeam() {
   const { table, league, games, swish } = useData();
   const { teamId } = useParams();
@@ -124,7 +153,7 @@ export function LeagueTeam() {
   const nameOf = id => league.teams.find(t => t.id === id)?.name;
   const toISO = d => d.split('/').reverse().join('-');
   const list = teamGames(league, row.id);
-  return <><header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{row.name}</h1><div className="rec tm"><Balance row={row} /><Form form={row.form} /></div></header><main><section className="card">{list.map(g => {
+  return <><header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{row.name}</h1><div className="rec tm"><Balance row={row} /><Form form={row.form} /></div></header><main><TeamLeagueCard key={row.id} league={league} swish={swish} teamId={row.id} /><h2 className="benchmark-history">היסטוריית משחקים</h2><section className="card">{list.map(g => {
     const [y, m, d] = g.d.split('-');
     const ours = row.us ? games.find(x => toISO(x.d) === g.d) : null;
     const chev = <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">{ours ? <path d="m14 6-6 6 6 6" /> : swishStats(swish, { d: g.d, h: g.hid, a: g.aid }) ? <path d="m6 9 6 6 6-6" /> : null}</svg>;
