@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prepareGames, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, teamProfile, prepInsights } from './pilot-data.js';
+import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, teamProfile, prepInsights } from './pilot-data.js';
 const source = JSON.parse(readFileSync(new URL('../games.json', import.meta.url)));
 const games = prepareGames(source);
 test('source is immutable, all game identities stable across reordering', () => {
@@ -27,6 +27,22 @@ test('every source roster member appears, no false appearances or average', () =
     assert.equal(row.avg, row.gp ? row.pts / row.gp : null);
   }
   assert.equal(rows.reduce((n, p) => n + p.pts, 0), games.reduce((n, g) => n + g.us.pts, 0));
+});
+test('all published player foul counts match source; unknown, zero and DNP stay distinct', () => {
+  source.forEach((raw, i) => raw.t.forEach((team, j) => team.pl.forEach(([no, , gp, marks], k) => {
+    const player = games[i].t[j].pl[k];
+    assert.equal(player.n, no);
+    assert.deepEqual(playerFoulState(player), gp === 0 && !marks.length
+      ? { kind: 'dnp', count: null } : { kind: 'recorded', count: marks.length });
+  })));
+  const raw = structuredClone(source[0]);
+  const first = raw.t[0].pl.find(p => p[2] === 1);
+  first[3] = null;
+  const g = prepareGames([raw])[0];
+  assert.deepEqual(playerFoulState(g.t[0].pl.find(p => p.n === first[0])), { kind: 'unknown', count: null });
+  assert.equal(seasonPlayers([g]).find(p => p.nm === first[1]).f, null);
+  assert.deepEqual(playerFoulState({ gp: 1, f: [] }), { kind: 'recorded', count: 0 });
+  assert.deepEqual(playerFoulState({ gp: 0, f: ['T1'] }), { kind: 'recorded', count: 1 });
 });
 test('invalid quarter routes safely default to full game', () => {
   for (const q of ['?q=0', '?q=7', '?q=-1', '?q=NaN', '?q=2.5', '?q=02', '']) assert.equal(parseQuarter(q), 0);

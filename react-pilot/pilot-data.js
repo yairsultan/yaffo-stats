@@ -18,6 +18,11 @@ export function gameId(game) {
   for (const char of identity) hash = Math.imul(hash ^ char.codePointAt(0), 16777619) >>> 0;
   return `${date}-${hash.toString(16).padStart(8, '0')}`;
 }
+export function playerFoulState(player) {
+  if (player.gp === 0 && !player.f?.length) return { kind: 'dnp', count: null };
+  if (!Array.isArray(player.f)) return { kind: 'unknown', count: null };
+  return { kind: 'recorded', count: player.f.length };
+}
 export function prepareGames(source) {
   const ids = new Set();
   return source.map(raw => {
@@ -33,8 +38,8 @@ export function prepareGames(source) {
         return event;
       });
       const us = team.n === US;
-      const pl = team.pl.map(([n, nm, gp, f]) => ({ n, nm, gp, f: [...f], ev: ev.filter(event => event.p === n) }));
-      return { ...team, us, ev, pl, col: us ? 'var(--usT)' : 'var(--themT)', hex: us ? 'var(--us)' : 'var(--them)', pts: team.end[3], t3: ev.filter(e => e.pts === 3).length, ft: ev.filter(e => e.pts === 1).length, fl: pl.reduce((sum, p) => sum + p.f.length, 0) };
+      const pl = team.pl.map(([n, nm, gp, f]) => ({ n, nm, gp, f: Array.isArray(f) ? [...f] : null, ev: ev.filter(event => event.p === n) }));
+      return { ...team, us, ev, pl, col: us ? 'var(--usT)' : 'var(--themT)', hex: us ? 'var(--us)' : 'var(--them)', pts: team.end[3], t3: ev.filter(e => e.pts === 3).length, ft: ev.filter(e => e.pts === 1).length, fl: pl.reduce((sum, p) => sum + (p.f?.length ?? 0), 0) };
     });
     return { ...raw, id, t, us: t.find(team => team.us), opponent: t.find(team => !team.us) };
   });
@@ -44,7 +49,10 @@ export function seasonPlayers(games, key = 'pts') {
   for (const game of games) for (const player of game.us.pl) {
     const row = map.get(player.nm) || { nm: player.nm, gp: 0, pts: 0, t3: 0, ft: 0, f: 0 };
     const s = stats(player.ev);
-    row.gp += player.gp; row.pts += s.pts; row.t3 += s.t3; row.ft += s.ft; row.f += player.f.length;
+    row.gp += player.gp; row.pts += s.pts; row.t3 += s.t3; row.ft += s.ft; if (row.f !== null) {
+      if (player.f === null && player.gp !== 0) row.f = null;
+      else row.f += player.f?.length ?? 0;
+    }
     map.set(player.nm, row);
   }
   return [...map.values()].map(p => ({ ...p, avg: p.gp ? p.pts / p.gp : null })).sort((a, b) => (b[key] ?? -Infinity) - (a[key] ?? -Infinity) || b.pts - a.pts || a.nm.localeCompare(b.nm, 'he'));
