@@ -114,7 +114,17 @@ export function SeasonTeam() {
 export function SeasonLeague() {
   const { table, league } = useData();
   if (!table.length) return <><SeasonHeader title="מצב הליגה" /><main className="card"><p className="empty">נתוני הליגה אינם זמינים כרגע.</p></main></>;
-  return <><SeasonHeader title="מצב הליגה" /><main><section className="card lt-card"><h2>טבלה ומאזן</h2><p className="mini average-note">קלעה וספגה: ממוצעים למשחקים ששוחקו, ללא תוצאות טכניות. מספר המשחקים, המאזן וההפרש כוללים אותן.</p><div className="lt-head" aria-hidden="true"><span /><span>קבוצה</span><span className="c-gp">מש׳</span><span className="c-avg">קלעה</span><span className="c-avg">ספגה</span><span>מאזן</span><span>הפרש</span><span /></div>{table.map((r, i) => <ScreenLink className={`tr${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}><span className="no">{i + 1}</span><span className="tn"><span className="nm">{r.name}</span><span className="tf"><Form form={r.form} />{r.tech > 0 ? <span className="mini average-count">{r.agp} לממוצע</span> : null}</span></span><span className="c-gp num">{r.gp}</span><span className="c-avg num">{round1(r.ppg)}</span><span className="c-avg num">{round1(r.papg)}</span><span className="c-bal"><Balance row={r} /></span><span className={`diff num ${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}`} dir="ltr">{r.diff > 0 ? '+' : ''}{r.diff}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg></ScreenLink>)}</section></main></>;
+  const official = table.length > 0 && table.every(r => r.officialRank != null);
+  return <><SeasonHeader title="מצב הליגה" /><main><section className="card lt-card"><h2>טבלה ומאזן</h2>
+    {official ? <p className="mini standings-source">דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>.</p> : <p className="mini standings-source">הדירוג הרשמי אינו זמין כרגע. הקבוצות מוצגות לפי שם.</p>}
+    <p className="mini average-note">קלעה וספגה: ממוצעים למשחקים ששוחקו, ללא תוצאות טכניות. מספר המשחקים, המאזן וההפרש כוללים אותן.</p>
+    <div className="lt-head" aria-hidden="true"><span /><span>קבוצה</span><span className="c-gp">מש׳</span><span className="c-avg">קלעה</span><span className="c-avg">ספגה</span><span>נק׳ ליגה</span><span>מאזן</span><span>הפרש</span><span /></div>
+    {table.map(r => <ScreenLink className={`tr${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}>
+      <span className="no" aria-label={r.officialRank != null ? `מקום ${r.officialRank}` : 'מיקום לא זמין'}>{r.officialRank ?? '–'}</span><span className="tn"><span className="nm">{r.name}</span><span className="tf"><Form form={r.form} />{r.tech > 0 ? <span className="mini average-count">{r.agp} לממוצע</span> : null}</span></span>
+      <span className="c-gp num">{r.gp}</span><span className="c-avg num">{round1(r.ppg)}</span><span className="c-avg num">{round1(r.papg)}</span><span className="c-pts num" aria-label={r.leaguePoints != null ? `${r.leaguePoints} נקודות ליגה` : 'נקודות ליגה לא זמינות'}>{r.leaguePoints ?? '–'}</span><span className="c-bal"><Balance row={r} /></span>
+      <span className={`diff num ${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}`} dir="ltr">{r.diff > 0 ? '+' : ''}{r.diff}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
+    </ScreenLink>)}
+  </section></main></>;
 }
 const benchmarkSummary = [
   ['pts', 'נקודות שקלעה'], ['ptsA', 'נקודות שספגה'], ['p3', 'שלשות שקלעה'],
