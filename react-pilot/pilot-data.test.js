@@ -148,3 +148,21 @@ test('postponed round 4 keeps its official round and does not renumber round 6',
   assert.equal(items.find(i=>i.date==='2026-12-21').round, 4);
   assert.equal(items.find(i=>i.date==='2026-12-16').round, 6);
 });
+
+test('official league ranks and points match the complete IBBA snapshot, including tie order', () => {
+  const ids = [718096,596646,881019,746415,171321,170124,1500181,990859,1218983,1500158];
+  const points = [13,11,10,10,8,7,7,7,7,7];
+  const base = leagueTable({ ...league, standings: undefined });
+  const snapshot = { ...league, standings: ids.map((id, i) => {
+    const { w, l } = base.find(r => r.id === id);
+    return { id, rank: i + 1, pts: points[i], w, l };
+  }).reverse() };
+  const table = leagueTable(snapshot);
+  assert.deepEqual(table.map(r => r.id), ids);
+  assert.deepEqual(table.map(r => r.officialRank), ids.map((_, i) => i + 1));
+  assert.deepEqual(table.map(r => r.leaguePoints), points);
+  for (const { officialRank, leaguePoints, ...row } of table) assert.deepEqual(row, base.find(r => r.id === row.id));
+  for (const bad of [snapshot.standings.slice(1), snapshot.standings.map((r, i) => i === 0 ? { ...r, w: r.w + 1 } : r), snapshot.standings.map(r => ({ ...r, rank: 1 }))]) {
+    assert.deepEqual(leagueTable({ ...league, standings: bad }), base);
+  }
+});

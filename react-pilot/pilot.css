@@ -132,9 +132,13 @@ th button{border:0;background:transparent;color:inherit;font:inherit;padding:4px
 
 /* League table: one fixed grid, identical structure in every row */
 .lt-card{padding:6px 14px 8px}.lt-card h2{padding-top:8px}
-.lt-head,.tr{display:grid;grid-template-columns:24px minmax(0,1fr) 52px 38px 16px;column-gap:8px;align-items:center}
+.lt-head,.tr{display:grid;grid-template-columns:22px minmax(0,1fr) 35px 48px 35px 12px;column-gap:5px;align-items:center}
 .lt-head{padding:0 0 6px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mut);text-align:center}
 .lt-head span:nth-child(2){text-align:start}
+.lt-head span:nth-child(6){line-height:1.15}
+.c-pts{font-size:14px;font-weight:800}
+.standings-source{margin-block:6px}
+.standings-source a{text-decoration:underline;text-underline-offset:2px}
 .c-gp,.c-avg{display:none}
 .tr{height:60px;padding:0;border-bottom:1px solid var(--line);position:relative}
 .tr:last-child{border-bottom:0}
@@ -152,7 +156,7 @@ th button{border:0;background:transparent;color:inherit;font:inherit;padding:4px
 .tr .bal{min-width:48px;padding:3px 0}
 .tr .chev{width:16px;height:16px;color:var(--mut)}
 @media (min-width:520px){
- .lt-head,.tr{grid-template-columns:28px minmax(0,1fr) 40px 52px 52px 56px 48px 16px;column-gap:10px}
+ .lt-head,.tr{grid-template-columns:28px minmax(0,1fr) 34px 45px 45px 42px 50px 42px 14px;column-gap:8px}
  .c-gp,.c-avg{display:block}
  .lt-head .c-gp,.lt-head .c-avg{display:block}
 }

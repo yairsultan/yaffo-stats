@@ -102,8 +102,19 @@ export function leagueTable(league) {
       const win = f > a; row[win ? 'w' : 'l']++; row.pf += f; row.pa += a; row.form.push(win ? 'W' : 'L'); if (g.tech) row.tech++; else { row.pfn += f; row.pan += a; row.agp++; }
     }
   }
-  return [...rows.values()].map(r => { const gp = r.w + r.l; return { ...r, gp, pct: gp ? r.w / gp : 0, ppg: r.agp ? r.pfn / r.agp : 0, papg: r.agp ? r.pan / r.agp : 0, diff: r.pf - r.pa }; })
-    .sort((a, b) => b.pct - a.pct || (b.pf - b.pa) - (a.pf - a.pa) || a.name.localeCompare(b.name, 'he'));
+  const totals = [...rows.values()].map(r => { const gp = r.w + r.l; return { ...r, gp, pct: gp ? r.w / gp : 0, ppg: r.agp ? r.pfn / r.agp : 0, papg: r.agp ? r.pan / r.agp : 0, diff: r.pf - r.pa }; });
+  const official = Array.isArray(league.standings) ? [...league.standings].sort((a, b) => a.rank - b.rank) : [];
+  const unique = new Set(official.map(r => r.id));
+  const valid = official.length === totals.length && unique.size === totals.length && official.every((r, i) => {
+    const record = rows.get(r.id);
+    return r.rank === i + 1 && Number.isInteger(r.pts) && r.pts >= 0 && record?.w === r.w && record?.l === r.l;
+  });
+  if (valid) {
+    const totalsById = new Map(totals.map(row => [row.id, row]));
+    return official.map(r => ({ ...totalsById.get(r.id), officialRank: r.rank, leaguePoints: r.pts }));
+  }
+  // An incomplete or mismatched snapshot is not an official table. Preserve records, but not guessed rankings.
+  return totals.sort((a, b) => a.name.localeCompare(b.name, 'he'));
 }
 export const teamByName = (table, name) => table.find(r => normTeam(r.name) === normTeam(name));
 // Tone of a record: green with more wins, red with more losses, neutral when level or no games yet.
