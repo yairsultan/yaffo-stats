@@ -1,7 +1,10 @@
 // Preserve the existing aggregate-navigation scope. No duration, identity, or replay data.
 export const production = import.meta.env.VITE_APP_MODE === 'production';
 const queue = [];
-function allowed() { return production && location.hostname === 'yairsultan.github.io' && navigator.doNotTrack !== '1'; }
+function allowed() {
+  if (!production || location.hostname !== 'yairsultan.github.io' || navigator.doNotTrack === '1') return false;
+  try { return localStorage.getItem('yaffo-stats.analytics.opt-out') !== '1'; } catch { return true; }
+}
 export function flushAnalytics() {
   if (!allowed() || typeof window.umami?.track !== 'function') return;
   for (const event of queue.splice(0)) try { const result = window.umami.track(event.name, event.data); result?.catch?.(() => {}); } catch { /* Analytics never blocks the site. */ }

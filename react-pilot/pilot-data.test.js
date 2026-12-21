@@ -19,8 +19,13 @@ test('scores and quarter points exactly match source', () => {
 });
 test('every source roster member appears, no false appearances or average', () => {
   const rows = seasonPlayers(games);
-  assert.equal(rows.length, 15);
-  for (const nm of ['ד. ששון', 'י. מוראדי']) { const row = rows.find(r => r.nm === nm); assert.equal(row.gp, 0); assert.equal(row.avg, null); assert.equal(row.pts, 0); }
+  const roster = new Set(games.flatMap(g => g.us.pl.map(p => p.nm)));
+  assert.equal(rows.length, roster.size);
+  for (const row of rows) {
+    const appearances = games.flatMap(g => g.us.pl.filter(p => p.nm === row.nm));
+    assert.equal(row.gp, appearances.reduce((n, p) => n + p.gp, 0));
+    assert.equal(row.avg, row.gp ? row.pts / row.gp : null);
+  }
   assert.equal(rows.reduce((n, p) => n + p.pts, 0), games.reduce((n, g) => n + g.us.pts, 0));
 });
 test('invalid quarter routes safely default to full game', () => {
@@ -90,7 +95,10 @@ test('every played league game has Swish stats that add up to the score (one kno
   assert.equal(off, 1);
 });
 test('profiles and insights use only games with stats and skip technical results', () => {
-  assert.equal(teamProfile(league, swish, US_ID).n, 2);
+  const scores = league.games.filter(g => !g.tech && Number.isFinite(g.hs) && Number.isFinite(g.as) && [g.h, g.a].includes(US_ID));
+  const profile = teamProfile(league, swish, US_ID);
+  assert.equal(profile.scoreN, scores.length);
+  assert.equal(profile.n, scores.filter(g => swishStats(swish, g)).length);
   const { weak, strong } = prepInsights(league, swish, 171321);
   assert(weak.length + strong.length > 0); assert(weak.every(r => r.gap > 0));
 });
@@ -106,13 +114,13 @@ test('league diff is a total that includes the technical game; averages exclude 
 import { usPlayedList } from './pilot-data.js';
 test('played list merges scoresheets and the technical result, chronological with rounds, home/away from the league', () => {
   const items = usPlayedList(games, league);
-  assert.equal(items.length, 3);
-  assert.deepEqual(items.map(i => i.round), [1, 2, 3]);
+  assert.equal(items.length, games.length + usTechLosses(league).length);
+  assert.deepEqual(items.map(i => i.round), Array.from({length:items.length}, (_,i)=>i+1));
   assert(items[0].tech); assert.equal(items[0].game, null); assert.equal(items[0].home, false);
   assert.equal(items[0].oppName, 'הפועל מודיעין בארות'); assert.equal(items[0].usPts, 8); assert.equal(items[0].oppPts, 42);
   assert.equal(items[1].home, true); assert.equal(items[1].homePts, 62); assert.equal(items[1].awayPts, 72);
   assert.equal(items[1].homeName, 'הפועל יפו צעירים'); assert.equal(items[1].awayName, 'מכבי שהם/ת״א ניצ');
-  const last = items.at(-1);
+  const last = items.find(i => i.date === '2026-11-18');
   assert.equal(last.date, '2026-11-18'); assert.equal(last.home, false); assert.equal(last.win, false);
   assert.equal(last.homeName, 'הפועל אזור חממי'); assert.equal(last.awayName, 'הפועל יפו צעירים');
   assert.equal(last.homePts, 61); assert.equal(last.awayPts, 53); assert(last.game);
