@@ -174,10 +174,9 @@ export function nextFixture(fixtures, nowText) {
 }
 
 // All our played games (scoresheet games + technical results) in chronological order.
-// Round = order played, which matches the league rounds while no postponement is pending;
-// fixtures.json carries the official round numbers for future games.
+// Prefer round from the match or scheduled fixture rather than order played after a postponement.
 // Home/away and the technical result come from league.json (IBBA data), matched by date.
-export function usPlayedList(games, league) {
+export function usPlayedList(games, league, fixtures = []) {
   const toISO = d => d.split('/').reverse().join('-');
   const nameOf = id => league?.teams?.find(t => t.id === id)?.name;
   const items = [];
@@ -192,6 +191,9 @@ export function usPlayedList(games, league) {
     items.push({ key: `tech-${t.d}`, date: t.d, game: null, tech: true, home, win: t.win, usPts: home ? t.hs : t.as, oppPts: home ? t.as : t.hs, oppName: nameOf(home ? t.a : t.h), homeName: nameOf(t.h), awayName: nameOf(t.a), homePts: t.hs, awayPts: t.as });
   }
   items.sort((a, b) => a.date.localeCompare(b.date));
-  items.forEach((item, i) => { item.round = i + 1; });
+  items.forEach((item, i) => {
+    const fixture = fixtures.find(f => f.d === item.date && f.h === item.home && normTeam(f.o) === normTeam(item.oppName));
+    item.round = item.game?.r ?? fixture?.r ?? i + 1;
+  });
   return items;
 }

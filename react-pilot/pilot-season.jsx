@@ -91,7 +91,7 @@ export function SeasonGames() {
   const [params] = useSearchParams();
   const { games, fixtures, league, table } = useData();
   if (params.get('schedule') === 'full') return <Navigate to="/schedule" replace />;
-  const played = usPlayedList(games, league);
+  const played = usPlayedList(games, league, fixtures);
   const last = played[played.length - 1];
   const { upcoming, next } = orderedFixtures(fixtures);
   const rest = next ? upcoming.filter(f => f !== next) : upcoming;
