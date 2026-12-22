@@ -103,7 +103,7 @@ export function SeasonPlayers() {
   const key = ['gp','pts','avg','t3','ft','f'].includes(search.get('sort')) ? search.get('sort') : 'pts';
   const setKey = value => setSearch({sort:value}, {replace:true});
   const columns = [['gp', 'מש׳'], ['pts', 'נק׳'], ['avg', 'ממוצע'], ['t3', 'שלשות'], ['ft', 'עונשין'], ['f', 'עבירות']];
-  return <><SeasonHeader title="שחקני העונה" /><main className="card"><div className="sc"><table><thead><tr><th className="p">שחקן</th>{columns.map(([k, label]) => <th key={k} aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{seasonPlayers(games, key).map(p => <tr key={p.nm}><td className="p"><b>{p.nm}</b></td>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div></main></>;
+  return <><SeasonHeader title="שחקני העונה" /><main className="card"><div className="sc season-player-scroll" role="region" aria-label="טבלת שחקני העונה" tabIndex={0}><table><thead><tr><th className="p" scope="col">שחקן</th>{columns.map(([k, label]) => <th key={k} scope="col" aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{seasonPlayers(games, key).map(p => <tr key={p.nm}><th className="p" scope="row">{p.nm}</th>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div></main></>;
 }
 export function SeasonTeam() {
   const { games } = useData();
