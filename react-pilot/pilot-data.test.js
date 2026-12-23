@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, teamProfile, prepInsights } from './pilot-data.js';
+import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, withScoresheetResults, teamProfile, prepInsights } from './pilot-data.js';
 const source = JSON.parse(readFileSync(new URL('../games.json', import.meta.url)));
 const games = prepareGames(source);
 test('source is immutable, all game identities stable across reordering', () => {
@@ -77,15 +77,17 @@ test('every fixture opponent resolves to a league team, never to our own team', 
   for (const f of fixtures) { const t = teamByName(table, f.o); assert(t, f.o); assert.notEqual(t.id, US_ID); }
   assert.notEqual(teamByName(table, 'הפועל יפו').id, teamByName(table, 'הפועל יפו צעירים').id);
 });
-test('our scoresheet games match the league results; technical loss is flagged', () => {
+test('our scoresheet games match the official or clearly marked sheet results; technical loss is flagged', () => {
   const us = leagueTable(league).find(r => r.id === US_ID);
+  const current = withScoresheetResults(league, swish);
+  const pending = teamGames(current, US_ID).filter(g => g.scoreSrc === 'scoresheet');
   const tech = usTechLosses(league);
   assert.equal(tech.length, 1); assert.equal(tech[0].win, false);
   for (const g of games) {
-    const [d, m, y] = g.d.split('/'); const lg = league.games.find(x => x.d === `${y}-${m}-${d}` && (x.h === US_ID || x.a === US_ID));
+    const [d, m, y] = g.d.split('/'); const lg = current.games.find(x => x.d === `${y}-${m}-${d}` && (x.h === US_ID || x.a === US_ID));
     assert(lg, g.d); assert.equal(lg.h === US_ID ? lg.hs : lg.as, g.us.pts); assert.equal(lg.h === US_ID ? lg.as : lg.hs, g.opponent.pts);
   }
-  assert(us.gp >= games.length + tech.length);
+  assert(us.gp + pending.length >= games.length + tech.length);
 });
 test('balance tone', () => { assert.equal(balanceTone({ gp: 3, w: 2, l: 1 }), 'pos'); assert.equal(balanceTone({ gp: 3, w: 1, l: 2 }), 'neg'); assert.equal(balanceTone({ gp: 2, w: 1, l: 1 }), 'even'); assert.equal(balanceTone({ gp: 0, w: 0, l: 0 }), 'even'); assert.equal(normTeam('מכבי שוהם-תל אביב ניצ'), normTeam('מכבי שהם/תל אביב ניצ')); });
 
@@ -101,6 +103,19 @@ test('team games list matches the league table record', () => {
 });
 
 const swish = JSON.parse(readFileSync(new URL('../swish.json', import.meta.url)));
+test('reconciled sheets fill missing finals without changing the official table or overriding an official score', () => {
+  const pending = { d: '2000-01-01', h: 718096, a: US_ID };
+  const sheet = { h: [15, 15, 11, 17], a: [11, 14, 4, 20], src: 'scoresheet', q: { h: [17, 26, 23, 12], a: [12, 17, 8, 14] } };
+  const fixtures = { ...league, games: [...league.games, pending] };
+  const snapshot = JSON.stringify(fixtures);
+  const details = { games: { [`${pending.d}|${pending.h}|${pending.a}`]: sheet } };
+  assert.deepEqual(withScoresheetResults(fixtures, details).games.at(-1), { ...pending, hs: 78, as: 51, scoreSrc: 'scoresheet' });
+  const official = { ...pending, hs: 79, as: 51 };
+  assert.equal(withScoresheetResults({ games: [official] }, details).games[0], official);
+  assert.equal(JSON.stringify(fixtures), snapshot);
+  sheet.q.a[3] = 13;
+  assert.equal(withScoresheetResults(fixtures, details).games.at(-1), pending);
+});
 test('every played league game has Swish stats that add up to the score (one known app rounding gap)', () => {
   let off = 0;
   for (const g of league.games.filter(x => x.hs !== undefined)) {
