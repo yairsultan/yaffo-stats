@@ -125,7 +125,7 @@ export const usTechLosses = league => (league?.games || []).filter(g => g.tech &
 export function teamGames(league, id) {
   return (league?.games || []).filter(g => g.hs !== undefined && g.as !== undefined && (g.h === id || g.a === id)).map(g => {
     const home = g.h === id, f = home ? g.hs : g.as, a = home ? g.as : g.hs;
-    return { d: g.d, t: g.t, hid: g.h, aid: g.a, home, oppId: home ? g.a : g.h, f, a, win: f > a, tech: !!g.tech };
+    return { d: g.d, t: g.t, hid: g.h, aid: g.a, home, oppId: home ? g.a : g.h, f, a, win: f > a, tech: !!g.tech, scoreSrc: g.scoreSrc };
   }).sort((x, y) => `${y.d}T${y.t}`.localeCompare(`${x.d}T${x.t}`));
 }
 
@@ -135,6 +135,23 @@ export function swishStats(swish, g) {
   const s = swish?.games?.[`${g.d}|${g.h}|${g.a}`];
   const valid = values => Array.isArray(values) && values.length === 4 && values.every(v => Number.isInteger(v) && v >= 0);
   return valid(s?.h) && valid(s?.a) ? { h: statObj(s.h), a: statObj(s.a) } : null;
+}
+// When IBBA hasn't posted a final yet, use a reconciled scoresheet for played-game views only.
+// The official table is always built from the untouched IBBA snapshot.
+export function withScoresheetResults(league, swish) {
+  if (!league?.games || !swish?.games) return league;
+  const points = s => s.ft + s.p2 * 2 + s.p3 * 3;
+  const valid = (q, total) => Array.isArray(q) && q.length === 4 && q.every(n => Number.isInteger(n) && n >= 0) && q.reduce((sum, n) => sum + n, 0) === total;
+  return { ...league, games: league.games.map(g => {
+    if (g.tech || g.hs !== undefined || g.as !== undefined) return g;
+    const source = swish.games[`${g.d}|${g.h}|${g.a}`];
+    if (source?.src !== 'scoresheet') return g;
+    const s = swishStats(swish, g);
+    if (!s) return g;
+    const hs = points(s.h), as = points(s.a);
+    if (hs === as || !valid(source.q?.h, hs) || !valid(source.q?.a, as)) return g;
+    return { ...g, hs, as, scoreSrc: 'scoresheet' };
+  }) };
 }
 // Official on-court scores and detailed team stats have independent coverage.
 export function teamProfile(league, swish, id) {

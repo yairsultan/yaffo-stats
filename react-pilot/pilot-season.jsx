@@ -6,9 +6,10 @@ function SeasonHeader({ title }) {
   const { games, league, table } = useData();
   const tech = usTechLosses(league);
   const official = table.find(row => row.id === US_ID);
-  const total = official?.gp ?? games.length + tech.length;
-  const wins = official?.w ?? games.filter(g => g.us.pts > g.opponent.pts).length + tech.filter(g => g.win).length;
-  return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>{official ? "תוצאות רשמיות" : "משחקים"}</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע לפי טפסים</span></div></div></header>;
+  const pending = teamGames(league, US_ID).filter(g => g.scoreSrc === 'scoresheet');
+  const total = official ? official.gp + pending.length : games.length + tech.length;
+  const wins = official ? official.w + pending.filter(g => g.win).length : games.filter(g => g.us.pts > g.opponent.pts).length + tech.filter(g => g.win).length;
+  return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>{official && !pending.length ? "תוצאות רשמיות" : pending.length ? "משחקים · כולל טופס" : "משחקים"}</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע לפי טפסים</span></div></div></header>;
 }
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dateOf = f => new Date(`${f.d}T12:00:00Z`);
@@ -167,7 +168,7 @@ export function LeagueTeam() {
     const [y, m, d] = g.d.split('-');
     const ours = row.us ? games.find(x => toISO(x.d) === g.d) : null;
     const chev = <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">{ours ? <path d="m14 6-6 6 6 6" /> : swishStats(swish, { d: g.d, h: g.hid, a: g.aid }) ? <path d="m6 9 6 6 6-6" /> : null}</svg>;
-    const body = <><div className={`bdg ${g.win ? 'W' : 'L'}`} dir="ltr" aria-label={g.win ? 'ניצחון' : 'הפסד'}>{g.win ? 'W' : 'L'}</div><div className="tm-main"><div className="t">{nameOf(g.oppId)}</div><div className="s"><span className="dt2" dir="ltr">{d}/{m}/{y}</span><span className={`pill ha${g.home ? '' : ' away'}`}>{g.home ? 'בית' : 'חוץ'}</span></div></div><div className="sc2" dir="ltr">{g.f}–{g.a}</div>{chev}</>;
+    const body = <><div className={`bdg ${g.win ? 'W' : 'L'}`} dir="ltr" aria-label={g.win ? 'ניצחון' : 'הפסד'}>{g.win ? 'W' : 'L'}</div><div className="tm-main"><div className="t">{nameOf(g.oppId)}</div><div className="s"><span className="dt2" dir="ltr">{d}/{m}/{y}</span><span className={`pill ha${g.home ? '' : ' away'}`}>{g.home ? 'בית' : 'חוץ'}</span>{g.scoreSrc === 'scoresheet' && <span>לפי טופס המשחק</span>}</div></div><div className="sc2" dir="ltr">{g.f}–{g.a}</div>{chev}</>;
     if (ours) return <ScreenLink className="tg link" key={`${g.d}-${g.oppId}`} to={gameURL(ours)}>{body}</ScreenLink>;
     const st = swishStats(swish, { d: g.d, h: g.hid, a: g.aid });
     if (!st) return <div className="tg" key={`${g.d}-${g.oppId}`}>{body}</div>;
