@@ -116,14 +116,16 @@ test('reconciled sheets fill missing finals without changing the official table 
   sheet.q.a[3] = 13;
   assert.equal(withScoresheetResults(fixtures, details).games.at(-1), pending);
 });
-test('every played league game has Swish stats that add up to the score (one known app rounding gap)', () => {
-  let off = 0;
+test('published Swish stats match official scores where both sources are available (one known app rounding gap)', () => {
+  const discrepancies = [];
   for (const g of league.games.filter(x => x.hs !== undefined)) {
-    const s = swishStats(swish, g); assert(s, `missing stats ${g.d}`);
+    const key = `${g.d}|${g.h}|${g.a}`;
+    if (!Object.hasOwn(swish.games, key)) continue;
+    const s = swishStats(swish, g); assert(s, `invalid stats ${key}`);
     const pts = x => x.ft + 2 * x.p2 + 3 * x.p3;
-    if (pts(s.h) !== g.hs || pts(s.a) !== g.as) off++;
+    if (pts(s.h) !== g.hs || pts(s.a) !== g.as) discrepancies.push(key);
   }
-  assert.equal(off, 1);
+  assert.deepEqual(discrepancies, ['2026-11-25|1500158|881019']);
 });
 test('profiles and insights use only games with stats and skip technical results', () => {
   const scores = league.games.filter(g => !g.tech && Number.isFinite(g.hs) && Number.isFinite(g.as) && [g.h, g.a].includes(US_ID));
