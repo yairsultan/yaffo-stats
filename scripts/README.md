@@ -9,3 +9,4 @@ Use the official public SportsPress `teams` and `events` endpoints with `seasons
 The script matches each official team name to the corresponding ID and verifies that the complete, unique ranks and W/L totals match that refresh's result dataset. If the two IBBA sources are temporarily out of sync, or the table is missing or incomplete, the script fails before writing. Check the sources, keep the last complete snapshot, and report the gap. Do not use guessed rank, overall point difference, or the technical-game tag to calculate league points; the published rank and points come from the official table. Technical results remain marked in `TECH_IDS` for the other site statistics.
 
 Commit `league.json` only if the substantive data changed; a timestamp-only difference is not an update. No rebuild is needed for routine data refreshes: the site fetches `league.json` with `no-store`.
+
