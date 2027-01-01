@@ -940,9 +940,9 @@ body.rs-wide .pilot-note{display:none}
 .fouls b{font-size:10px;font-weight:800;color:var(--loss);margin-inline-start:2px}
 
 /* --- refresh: mid green/red + uniform season headers --- */
-:root{--win:#2f7d52;--loss:#bf5a4e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--win:#4f9e77;--loss:#cc7a6d}}
-:root[data-theme="dark"]{--win:#4f9e77;--loss:#cc7a6d}
+:root{--win:#2f7d52;--loss:#bf5a4e;--cmp-them:#7f92ad}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--win:#4f9e77;--loss:#cc7a6d;--cmp-them:#8fa3bd}}
+:root[data-theme="dark"]{--win:#4f9e77;--loss:#cc7a6d;--cmp-them:#8fa3bd}
 .hero{padding:10px 14px 12px;border-radius:0 0 16px 16px}
 .hero .top{font-size:11.5px;font-weight:600;color:#c9d3e4;letter-spacing:.2px;text-align:right}
 .hero h1{font-size:20px;font-weight:800;letter-spacing:-.2px;text-align:right;margin:4px 0 0;line-height:1.25}
@@ -962,20 +962,23 @@ body.rs-wide .pilot-note{display:none}
 .vtabs button{border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:700;color:var(--mut);border-radius:9px;padding:7px 2px;cursor:pointer}
 .vtabs button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,30,50,.12)}
 .pg-list{padding:4px 0}
-.pg-row{display:grid;grid-template-columns:1fr;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.pg-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.pg-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding:8px 10px 2px;color:var(--mut);font-size:9.5px}
+.pg-dates{display:grid;gap:4px;direction:rtl;text-align:center;font-variant-numeric:tabular-nums}
+.pg-cap{padding:8px 10px 0;margin:0;font-size:10.5px;color:var(--mut)}
 .pg-row .plink{font-size:13px}
-.pg-nums{display:flex;gap:4px;flex-wrap:wrap}
-.pg-nums i{font-style:normal;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;min-width:20px;text-align:center;background:var(--chip);border-radius:6px;padding:2px 3px}
+.pg-nums{display:grid;gap:4px;direction:rtl}
+.pg-nums i{font-style:normal;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;background:var(--chip);border-radius:6px;padding:2px 0}
 .pg-nums i.off{color:var(--mut);opacity:.5}
 .sc table{min-width:0}
 .sc th,.sc td{padding-inline:3px}
 
 /* players table must fit a phone: short headers that may wrap, fixed name column */
 .sc table{min-width:0;table-layout:fixed}
-.sc thead th{font-size:9.5px;font-weight:800;color:var(--mut);white-space:normal;word-break:break-word;line-height:1.1;padding:4px 0;vertical-align:bottom;text-align:center}
+.sc thead th{font-size:8.5px;font-weight:800;color:var(--mut);white-space:nowrap;word-break:keep-all;line-height:1.15;padding:4px 1px;letter-spacing:-.2px;vertical-align:bottom;text-align:center}
 .sc thead th button{font:inherit;color:inherit;background:none;border:0;padding:0;display:inline-flex;gap:1px;align-items:center;justify-content:center;width:100%}
-.sc th.p,.sc td.p{width:98px;min-width:98px;max-width:98px}
-.sc tbody td{font-size:12.5px;padding:8px 1px;text-align:center}
+.sc th.p,.sc td.p{width:118px;min-width:118px;max-width:118px}
+.sc tbody td{font-size:12px;padding:8px 0;text-align:center}
 .sc tbody td.bg{font-size:14px}
-.sc .pnm{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.sc .pav{width:24px;height:24px;flex:0 0 24px}
+.sc .pnm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.sc .pav{width:22px;height:22px;flex:0 0 22px}

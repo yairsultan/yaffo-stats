@@ -2,7 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { US, US_ID, round1, teamByName, teamProfile, prepInsights, nextFixture } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
-const A = { col: 'var(--usT)', hex: 'var(--us)' }, B = { col: 'var(--themT)', hex: 'var(--them)' };
+const A = { col: 'var(--usT)', hex: 'var(--us)' }, B = { col: 'var(--themT)', hex: 'var(--cmp-them)' };
 function nowText() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;

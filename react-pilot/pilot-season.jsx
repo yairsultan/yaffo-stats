@@ -111,7 +111,9 @@ export function SeasonPlayers() {
   const rows = shown;
   const leader = (k) => all.reduce((best, p) => (p[k] ?? -Infinity) > (best[k] ?? -Infinity) ? p : best, all[0]);
   const leaders = [['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין']].map(([k, label]) => ({ p: leader(k), k, label }));
-  const perGame = nm => games.map(g => {
+  const rev = [...games].reverse();
+  const gridStyle = { gridTemplateColumns: `repeat(${rev.length},20px)` };
+  const perGame = nm => rev.map(g => {
     const pl = g.us.pl.find(x => x.nm === nm);
     return pl && pl.gp ? stats(pl.ev).pts : null;
   });
@@ -125,13 +127,13 @@ export function SeasonPlayers() {
       {[['total', 'סך הכול'], ['avg', 'למשחק'], ['bygame', 'לפי משחק']].map(([v, label]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{label}</button>)}
     </div>
     <main className="card">{view === 'bygame'
-      ? <div className="pg-list">{all.map(p => <div className="pg-row" key={p.nm}><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink><div className="pg-nums" dir="ltr">{perGame(p.nm).map((v, i) => <i key={i} className={v == null ? 'off' : ''}>{v == null ? '·' : v}</i>)}</div></div>)}</div>
+      ? <><div className="pg-head"><span /><div className="pg-dates" style={gridStyle}>{rev.map(g => <span key={g.id} title={g.d}>{g.d.slice(0, 2)}</span>)}</div></div><div className="pg-list">{all.map(p => <div className="pg-row" key={p.nm}><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink><div className="pg-nums" style={gridStyle} dir="rtl">{perGame(p.nm).map((v, i) => <i key={i} className={v == null ? 'off' : ''}>{v == null ? '·' : v}</i>)}</div></div>)}</div><p className="pg-cap">הנקודות בכל משחק, האחרון מימין. התאריכים הם יום בחודש.</p></>
       : <div className="sc" role="region" aria-label="טבלת שחקנים"><table><thead><tr><th className="p" scope="col">שחקן</th>{columns.map(([k, label]) => <th key={k} scope="col" aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{rows.map(p => <tr key={p.nm}><th className="p" scope="row"><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`} aria-label={`${p.nm} · כל הנתונים של השחקן`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink></th>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div>}
       <p className="note credit">תמונות השחקנים מהעמודים הרשמיים ב<a href="https://ibasketball.co.il/" target="_blank" rel="noreferrer">אתר איגוד הכדורסל</a>. שחקן בלי תמונה באתר האיגוד מוצג עם ראשי התיבות שלו.</p></main></>;
 }
 export function SeasonTeam() {
   const { games } = useData();
-  const teamA = { col: 'var(--usT)', hex: 'var(--us)' }, teamB = { col: 'var(--themT)', hex: 'var(--them)' };
+  const teamA = { col: 'var(--usT)', hex: 'var(--us)' }, teamB = { col: 'var(--themT)', hex: 'var(--cmp-them)' };
   return <><SeasonHeader title="נתוני הקבוצה" /><main className="card"><h2>ממוצע למשחק</h2><p className="mini average-note">לפי {games.length} משחקים עם טופס משחק, ללא תוצאות טכניות.</p><div className="team-labels"><b style={{ color: teamA.col }}>{US}</b><b style={{ color: teamB.col }}>יריבות</b></div>{[['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין שנקלעו'], ['fl', 'עבירות אישיות']].map(([k, label]) => <Comparison key={k} label={label} a={average(games, g => g.us[k])} b={average(games, g => g.opponent[k])} teamA={teamA} teamB={teamB} low={k === 'fl'} />)}</main><main><MarginChart /></main></>;
                                                     }
 
@@ -264,6 +266,6 @@ export function LeagueTeam() {
     const st = swishStats(swish, { d: g.d, h: g.hid, a: g.aid });
     if (!st) return <div className={rowClass} key={`${g.d}-${g.oppId}`}>{body}</div>;
     const mine = g.home ? st.h : st.a, theirs = g.home ? st.a : st.h;
-    return <details className="tgd" key={`${g.d}-${g.oppId}`}><summary className={rowClass}>{body}</summary><div className="tgs"><div className="tgs-h"><b style={{ color: 'var(--usT)' }}>{row.name}</b><b style={{ color: 'var(--themT)' }}>{nameOf(g.oppId)}</b></div>{[['p3', 'שלשות'], ['p2', 'סלי 2'], ['ft', 'עונשין'], ['fouls', 'עבירות']].map(([k, label]) => <Comparison key={k} label={label} a={mine[k]} b={theirs[k]} teamA={{ col: 'var(--usT)', hex: 'var(--us)' }} teamB={{ col: 'var(--themT)', hex: 'var(--them)' }} low={k === 'fouls'} />)}</div></details>;
+    return <details className="tgd" key={`${g.d}-${g.oppId}`}><summary className={rowClass}>{body}</summary><div className="tgs"><div className="tgs-h"><b style={{ color: 'var(--usT)' }}>{row.name}</b><b style={{ color: 'var(--themT)' }}>{nameOf(g.oppId)}</b></div>{[['p3', 'שלשות'], ['p2', 'סלי 2'], ['ft', 'עונשין'], ['fouls', 'עבירות']].map(([k, label]) => <Comparison key={k} label={label} a={mine[k]} b={theirs[k]} teamA={{ col: 'var(--usT)', hex: 'var(--us)' }} teamB={{ col: 'var(--themT)', hex: 'var(--cmp-them)' }} low={k === 'fouls'} />)}</div></details>;
   })}{!list.length && <p className="empty">עדיין אין משחקים.</p>}</section></main></>;
 }
