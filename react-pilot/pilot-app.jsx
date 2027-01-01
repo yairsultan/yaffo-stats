@@ -4,9 +4,10 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { prepareGames, leagueTable, withScoresheetResults } from './pilot-data.js';
 import { Data, AppShell, NotFound } from './pilot-ui.jsx';
 import { Prep } from './pilot-prep.jsx';
-import { SeasonGames, SeasonPlayers, SeasonTeam, SeasonLeague, LeagueTeam, Schedule } from './pilot-season.jsx';
+import { SeasonTeam, LeagueTeam, Schedule } from './pilot-season.jsx';
+import { SeasonGames, SeasonPlayers, SeasonLeague, GameLayout, GamePlayers } from './pilot-redesign.jsx';
 import { PlayerScreen } from './pilot-player.jsx';
-import { GameLayout, Overview, GamePlayers, GameFlow, GameCourt } from './pilot-game.jsx';
+import { Overview, GameFlow, GameCourt } from './pilot-game.jsx';
 import './pilot.css';
 import { installAnalytics, production } from './analytics.js';
 installAnalytics();

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
-import { round1, playerDetail } from './pilot-data.js';
+import { round1, playerDetail, shortName } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Avatar } from './pilot-ui.jsx';
 
 const dm = d => { const [day, m] = d.split('/'); return `${Number(day)}.${Number(m)}`; };
@@ -50,7 +50,7 @@ export function PlayerScreen() {
             <thead><tr><th className="p" scope="col">תאריך</th><th className="p" scope="col">יריבה</th><th scope="col">תוצאה</th><th scope="col">נק׳</th><th scope="col">2</th><th scope="col">3</th><th scope="col">ע</th><th scope="col">עב׳</th></tr></thead>
             <tbody>{log.map(game => <tr key={game.gameId}>
               <td dir="ltr">{dm(game.date)}</td>
-              <td className="p">{game.opp}</td>
+              <td className="p">{shortName(game.opp)}</td>
               <td><span className={game.win ? 'mk-w' : 'mk-l'} dir="ltr">{game.usPts}–{game.oppPts}</span></td>
               <td className="bg">{game.gp ? game.pts : 'לא שיחק'}</td>
               <td>{game.gp ? game.t2 : '–'}</td>
