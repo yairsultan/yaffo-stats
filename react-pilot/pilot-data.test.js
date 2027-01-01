@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, withScoresheetResults, teamProfile, prepInsights } from './pilot-data.js';
+import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, swishQuarters, withScoresheetResults, teamProfile, prepInsights } from './pilot-data.js';
 const source = JSON.parse(readFileSync(new URL('../games.json', import.meta.url)));
 const games = prepareGames(source);
 test('source is immutable, all game identities stable across reordering', () => {
@@ -182,4 +182,16 @@ test('official league ranks and points match the complete IBBA snapshot, includi
   for (const bad of [snapshot.standings.slice(1), snapshot.standings.map((r, i) => i === 0 ? { ...r, w: r.w + 1 } : r), snapshot.standings.map(r => ({ ...r, rank: 1 }))]) {
     assert.deepEqual(leagueTable({ ...league, standings: bad }), base);
   }
+});
+
+test('quarter splits come from Swish only when the periods add up to the official score', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [league, swish] = await Promise.all(['league', 'swish'].map(async p => JSON.parse(await readFile(new URL(`../${p}.json`, import.meta.url)))));
+  const find = (d, h, a) => league.games.find(g => g.d === d && g.h === h && g.a === a);
+  assert.deepEqual(swishQuarters(swish, find('2026-12-27', 170124, 881019)), { h: [11, 15, 18, 10, 9], a: [20, 6, 20, 8, 10], ot: true });
+  assert.deepEqual(swishQuarters(swish, find('2026-12-30', 1500181, 1500158)), { h: [19, 20, 26, 16], a: [22, 10, 17, 15], ot: false });
+  assert.equal(swishQuarters(swish, find('2026-10-28', 596646, 1500181)), null, 'no split captured for this game');
+  const plain = find('2026-12-30', 1500181, 1500158);
+  assert.equal(swishQuarters(swish, { ...plain, hs: plain.hs + 1 }), null, 'a split that contradicts the official score is dropped');
+  assert.equal(swishQuarters(swish, { d: plain.d, h: plain.h, a: plain.a }), null, 'a game without an official score has no split');
 });

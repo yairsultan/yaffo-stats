@@ -136,6 +136,15 @@ export function swishStats(swish, g) {
   const valid = values => Array.isArray(values) && values.length === 4 && values.every(v => Number.isInteger(v) && v >= 0);
   return valid(s?.h) && valid(s?.a) ? { h: statObj(s.h), a: statObj(s.a) } : null;
 }
+// Period-by-period points from the Swish app, for the games where that split was captured.
+// The fifth period is overtime. A split that does not add up to the official score is not shown.
+export function swishQuarters(swish, g) {
+  const q = swish?.games?.[`${g.d}|${g.h}|${g.a}`]?.q;
+  if (!q || !Number.isInteger(g.hs) || !Number.isInteger(g.as)) return null;
+  if (!Array.isArray(q.h) || !Array.isArray(q.a) || q.h.length !== q.a.length) return null;
+  const addsUp = (periods, total) => (periods.length === 4 || periods.length === 5) && periods.every(n => Number.isInteger(n) && n >= 0) && periods.reduce((sum, n) => sum + n, 0) === total;
+  return addsUp(q.h, g.hs) && addsUp(q.a, g.as) ? { h: [...q.h], a: [...q.a], ot: q.h.length === 5 } : null;
+}
 // When IBBA hasn't posted a final yet, use a reconciled scoresheet for played-game views only.
 // The official table is always built from the untouched IBBA snapshot.
 export function withScoresheetResults(league, swish) {

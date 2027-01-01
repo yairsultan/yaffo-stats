@@ -379,3 +379,12 @@ h2{font-size:16px;font-weight:800;line-height:1.3;margin:0 0 8px}
 .season-player-scroll tbody .p{white-space:normal;overflow-wrap:anywhere;font-size:13px;font-weight:700;color:var(--ink);cursor:inherit}
 .sc.season-player-scroll thead th.p{z-index:3}
 .season-player-scroll:focus-visible{outline:2px solid var(--us);outline-offset:-2px}
+
+/* Club game history: the period split from the Swish app, on its own line under the row it belongs to. */
+.tg.qh{height:auto;padding-block:6px;row-gap:2px}
+.tq{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:11px;line-height:1.6;color:var(--mut)}
+.tq .tql{font-size:10px;opacity:.8}
+.tq .tqp{display:inline-flex;align-items:baseline;gap:4px}
+.tq .tqp+.tqp::before{content:'·';opacity:.5}
+.tq b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tq .otl{font-style:normal;font-size:10px;font-weight:700;color:var(--ink);background:var(--chip);border-radius:6px;padding:1px 5px}
