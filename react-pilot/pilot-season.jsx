@@ -1,15 +1,15 @@
 import React from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, swishQuarters, teamLeagueBenchmark, powerRatings, teamQuarterProfile, playerId } from './pilot-data.js';
+import { stats, US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, swishQuarters, teamLeagueBenchmark, powerRatings, teamQuarterProfile, playerId } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form, Avatar } from './pilot-ui.jsx';
-function SeasonHeader({ title }) {
+function SeasonHeader({ title, extra }) {
   const { games, league, table } = useData();
   const tech = usTechLosses(league);
   const official = table.find(row => row.id === US_ID);
   const pending = teamGames(league, US_ID).filter(g => g.scoreSrc === 'scoresheet');
   const total = official ? official.gp + pending.length : games.length + tech.length;
   const wins = official ? official.w + pending.filter(g => g.win).length : games.filter(g => g.us.pts > g.opponent.pts).length + tech.filter(g => g.win).length;
-  return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>{official && !pending.length ? "תוצאות רשמיות" : pending.length ? "משחקים · כולל טופס" : "משחקים"}</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע</span></div></div></header>;
+  return <header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{title}</h1><div className="rec"><div><b>{total}</b><span>{official && !pending.length ? "תוצאות רשמיות" : pending.length ? "משחקים · כולל טופס" : "משחקים"}</span></div><div><b dir="ltr" aria-label={`${wins} ניצחונות, ${total - wins} הפסדים`}>{wins}–{total - wins}</b><span>ניצחונות–הפסדים</span></div><div><b dir="ltr">{round1(average(games, g => g.us.pts - g.opponent.pts))}</b><span>הפרש ממוצע</span></div></div>{extra}</header>;
 }
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dateOf = f => new Date(`${f.d}T12:00:00Z`);
@@ -102,10 +102,32 @@ export function SeasonPlayers() {
   const { games } = useData();
   const [search, setSearch] = useSearchParams();
   const key = ['gp','pts','avg','t3','ft','f'].includes(search.get('sort')) ? search.get('sort') : 'pts';
-  const setKey = value => setSearch({sort:value}, {replace:true});
-  const columns = [['gp', 'מש׳'], ['pts', 'נק׳'], ['avg', 'ממוצע'], ['t3', 'שלשות'], ['ft', 'עונשין'], ['f', 'עבירות']];
-  const rows = seasonPlayers(games, key);
-  return <><SeasonHeader title="שחקנים" /><main className="card"><div className="sc season-player-scroll" role="region" aria-label="טבלת שחקנים" tabIndex={0}><table><thead><tr><th className="p" scope="col">שחקן</th>{columns.map(([k, label]) => <th key={k} scope="col" aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{rows.map(p => <tr key={p.nm}><th className="p" scope="row"><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`} aria-label={`${p.nm} · כל הנתונים של השחקן`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink></th>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div><p className="note credit">תמונות השחקנים מהעמודים הרשמיים ב<a href="https://ibasketball.co.il/" target="_blank" rel="noreferrer">אתר איגוד הכדורסל</a>. שחקן בלי תמונה באתר האיגוד מוצג עם ראשי התיבות שלו.</p></main></>;
+  const view = ['total','avg','bygame'].includes(search.get('view')) ? search.get('view') : 'total';
+  const setKey = value => setSearch({ sort: value, view }, { replace: true });
+  const setView = value => setSearch({ sort: key, view: value }, { replace: true });
+  const columns = [['gp', 'מש׳'], ['pts', 'נק׳'], ['avg', 'ממוצע'], ['t3', 'שלשות'], ['ft', 'עונשין'], ['f', 'עב׳']];
+  const all = seasonPlayers(games, key);
+  const shown = view === 'bygame' ? all : all;
+  const rows = shown;
+  const leader = (k) => all.reduce((best, p) => (p[k] ?? -Infinity) > (best[k] ?? -Infinity) ? p : best, all[0]);
+  const leaders = [['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין']].map(([k, label]) => ({ p: leader(k), k, label }));
+  const perGame = nm => games.map(g => {
+    const pl = g.us.pl.find(x => x.nm === nm);
+    return pl && pl.gp ? stats(pl.ev).pts : null;
+  });
+  const leaderCards = <div className="ldr3">{leaders.map(({ p, k, label }) => p ? <div className="ldr" key={k}>
+    <b>{k === 'pts' ? p.pts : k === 't3' ? p.t3 : p.ft}</b>
+    <span>{label}</span>
+    <em>{p.nm}</em>
+  </div> : null)}</div>;
+  return <><SeasonHeader title="שחקנים" extra={leaderCards} />
+    <div className="vtabs" role="group" aria-label="בחירת תצוגה">
+      {[['total', 'סך הכול'], ['avg', 'למשחק'], ['bygame', 'לפי משחק']].map(([v, label]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{label}</button>)}
+    </div>
+    <main className="card">{view === 'bygame'
+      ? <div className="pg-list">{all.map(p => <div className="pg-row" key={p.nm}><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink><div className="pg-nums" dir="ltr">{perGame(p.nm).map((v, i) => <i key={i} className={v == null ? 'off' : ''}>{v == null ? '·' : v}</i>)}</div></div>)}</div>
+      : <div className="sc" role="region" aria-label="טבלת שחקנים"><table><thead><tr><th className="p" scope="col">שחקן</th>{columns.map(([k, label]) => <th key={k} scope="col" aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{rows.map(p => <tr key={p.nm}><th className="p" scope="row"><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`} aria-label={`${p.nm} · כל הנתונים של השחקן`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink></th>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div>}
+      <p className="note credit">תמונות השחקנים מהעמודים הרשמיים ב<a href="https://ibasketball.co.il/" target="_blank" rel="noreferrer">אתר איגוד הכדורסל</a>. שחקן בלי תמונה באתר האיגוד מוצג עם ראשי התיבות שלו.</p></main></>;
 }
 export function SeasonTeam() {
   const { games } = useData();
