@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { QUARTERS, quarterPoints, stats, round1, parseQuarter, quarterSearch, bestPlayer, minuteAt, scoreAt, gameURL, playerDetail, playerId, usPlayedList } from './pilot-data.js';
-import { useData, ScreenLink, NotFound } from './pilot-ui.jsx';
+import { useData, ScreenLink, NotFound, Avatar } from './pilot-ui.jsx';
 
 const US_LABEL = 'יפו צעירים';
 const TAB_TITLES = { overview: 'סקירה', players: 'בוקס סקור', flow: 'מהלך', court: 'מגרש' };
@@ -219,16 +219,17 @@ function PlayerSheet({ player, isUs, game, detail, onClose }) {
   return <dialog className="rs-sheet" ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
     <div className="rs-sheet-in">
       <div className="rs-shead">
-        <div><div className="big">{s.pts}</div><div className="biglab">נקודות</div></div>
         <div className="who">
+          <Avatar name={player.nm} />
           <span className="jers">{player.n}</span>
           <div className="whoTxt"><div className="n">{player.nm}</div><div className="m">{isUs ? `${US_LABEL} · מספר ${player.n}` : game.opponent.n}</div></div>
         </div>
+        <div className="pts"><div className="big">{s.pts}</div><div className="biglab">נקודות</div></div>
       </div>
       <div className="rs-qcols">
         {quarters.map((pts, i) => <div className="rs-qcol" key={i}>
           <b>{pts}</b>
-          <div className="qb"><i style={{ height: `${Math.max(3, Math.round(pts / qmax * 26))}px` }} /></div>
+          <div className="qb"><i style={{ height: `${Math.max(3, Math.round(pts / qmax * 40))}px` }} /></div>
           <span>רבע {i + 1}</span>
         </div>)}
       </div>

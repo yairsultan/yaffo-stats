@@ -587,23 +587,24 @@ table.rs-bx{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;b
 dialog.rs-sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.3)}
 dialog.rs-sheet::backdrop{background:rgba(12,20,34,.55)}
 .rs-sheet-in{padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px))}
-.rs-shead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.rs-shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .rs-shead .big{font-size:34px;font-weight:900;line-height:.95;color:var(--rs-us-txt)}
 .rs-shead .biglab{font-size:11px;color:var(--rs-mut);margin-top:2px}
-.rs-shead .who{flex:0 0 auto;overflow:visible;text-align:right;display:flex;align-items:center;gap:8px}
+.rs-shead .who{flex:1 1 auto;min-width:0;overflow:visible;text-align:right;display:flex;align-items:center;gap:8px}
+.rs-shead .pts{flex:0 0 auto;text-align:center}
 .rs-shead .who .n{font-size:17px;font-weight:800;white-space:nowrap}
 .rs-shead .who .m{font-size:11.5px;color:var(--rs-mut)}
 .rs-shead .who .jers{width:46px;height:46px;border-radius:10px;background:var(--rs-them-bg);color:var(--rs-them-txt);display:grid;place-items:center;font-weight:900;font-size:20px}
 .rs-qcols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:6px}
 .rs-qcol{text-align:center}
 .rs-qcol b{display:block;font-size:15px;font-weight:800}
-.rs-qcol .qb{height:26px;display:flex;align-items:flex-end;justify-content:center;margin-top:2px}
+.rs-qcol .qb{height:40px;display:flex;align-items:flex-end;justify-content:center;margin-top:9px}
 .rs-qcol .qb i{display:block;width:100%;max-width:44px;border-radius:3px;background:var(--rs-bar2)}
 .rs-qcol span{display:block;font-size:10.5px;color:var(--rs-mut);margin-top:3px}
 .rs-shrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .rs-shrow .lab{font-weight:600}
 .rs-shrow .val{font-weight:800;font-size:15px;min-width:18px;text-align:left}
-.rs-dots{display:flex;gap:4px;direction:ltr}
+.rs-dots{display:flex;gap:4px;direction:rtl}
 .rs-dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
 .rs-dots i.on{background:var(--rs-dot-us)}
 .rs-dots.them i.on{background:var(--rs-dot-them)}
@@ -611,7 +612,7 @@ dialog.rs-sheet::backdrop{background:rgba(12,20,34,.55)}
 .rs-season{margin-top:12px}
 .rs-season .lbl{font-size:11.5px;color:var(--rs-mut);margin-bottom:6px}
 .rs-season .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.rs-season .bars{display:flex;align-items:flex-end;gap:4px;height:34px;direction:ltr;flex:1}
+.rs-season .bars{display:flex;align-items:flex-end;gap:4px;height:34px;direction:rtl;flex:1}
 .rs-season .bars i{display:block;width:12px;border-radius:2px;background:var(--rs-bar1);min-height:3px}
 .rs-season .bars i.cur{background:var(--rs-bar3)}
 .rs-season .kv{text-align:center}
