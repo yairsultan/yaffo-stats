@@ -3,6 +3,20 @@ const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
 const http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.join(__dirname,'dist');
 const artifacts=path.join(__dirname,'test-artifacts');fs.mkdirSync(artifacts,{recursive:true});
+// Expected numbers come from the data, so a new game does not need a test edit.
+const gamesJson=JSON.parse(fs.readFileSync(path.join(__dirname,'..','games.json'),'utf8'));
+const leagueJson=JSON.parse(fs.readFileSync(path.join(__dirname,'..','league.json'),'utf8'));
+const fixturesJson=JSON.parse(fs.readFileSync(path.join(__dirname,'..','fixtures.json'),'utf8'));
+const playedAll=leagueJson.games.filter(g=>g.hs!==undefined&&g.as!==undefined);
+const techCount=playedAll.filter(g=>g.tech).length;
+const scoresheetCount=gamesJson.length;
+const pastRows=scoresheetCount+techCount;
+const lastGame=[...playedAll].filter(g=>g.h===1500181||g.a===1500181).sort((a,b)=>`${a.d}T${a.t}`.localeCompare(`${b.d}T${b.t}`)).at(-1);
+const nameById=id=>leagueJson.teams.find(t=>t.id===id).name;
+const nowText=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).reduce((acc,part)=>{acc[part.type]=part.value;return acc},{});
+const nowIso=`${nowText.year}-${nowText.month}-${nowText.day}T${nowText.hour}:${nowText.minute}`;
+const upcomingList=fixturesJson.filter(f=>`${f.d}T${f.t}`>=nowIso).sort((a,b)=>`${a.d}T${a.t}`.localeCompare(`${b.d}T${b.t}`));
+const upcomingFixtures=upcomingList.length, nextFixture=upcomingList[0];
 const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=path.join(root,pathname.replace(/^\/yaffo-stats\//,''));try{const body=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.json')?'application/json':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(body)}catch{res.writeHead(404);res.end('Not found')}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/yaffo-stats/pilot.html`;
 const browser=await engine.launch({executablePath:process.env.BROWSER_EXECUTABLE || undefined,headless:true,args:engine===chromium?['--no-sandbox']:[]});const errors=[],outside=[],results=[];
@@ -14,19 +28,25 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  await p.goto(base);await p.waitForSelector('.gnext');assert(p.url().endsWith('#/games'));
  // Approved opening state: the screen is anchored at the last-game card, past results above the fold.
  assert(await p.evaluate(()=>{const r=document.querySelector('.glast').getBoundingClientRect();return r.top>=0&&r.top<=60}),`games anchor ${width}/${colorScheme}`);
- assert.equal(await p.locator('.gpast .grow').count(),3);assert.equal(await p.locator('a.grow.past').count(),2);assert.equal(await p.locator('a.grow.future:not(.gall)').count(),14);
- assert.equal((await p.locator('.glast .gnum').textContent()).replace(/\s/g,''),'53:61');
- assert((await p.locator('.glast').textContent()).includes('הפועל אזור חממי'));
- assert((await p.locator('.glast .gsub').textContent()).includes('חוץ'));assert((await p.locator('.glast .gsub').textContent()).includes('מחזור 3'));assert((await p.locator('.glast').textContent()).includes('הפסד'));
- assert((await p.locator('.gnext .gwho').textContent()).includes('הפועל גבעתיים אלון'));assert((await p.locator('.gnext .gmeta').textContent()).includes('21:00'));assert((await p.locator('.gnext .gvenue').textContent()).includes('שמעוני'));assert((await p.locator('.gnext .gsoon').textContent()).trim().length>0);
+ assert.equal(await p.locator('.gpast .grow').count(),pastRows);
+ assert.equal(await p.locator('a.grow.past').count(),scoresheetCount);
+ assert.equal(await p.locator('a.grow.future:not(.gall)').count(),Math.max(0,upcomingFixtures-1));
+ const usHome=lastGame.h===1500181, homePts=usHome?lastGame.hs:lastGame.as, awayPts=usHome?lastGame.as:lastGame.hs;
+ // The card reads away:home, exactly as it was played.
+ assert.equal((await p.locator('.glast .gnum').textContent()).replace(/\s/g,''),`${awayPts}:${homePts}`);
+ assert((await p.locator('.glast').textContent()).includes(nameById(usHome?lastGame.a:lastGame.h)));
+ assert((await p.locator('.glast .gsub').textContent()).includes(usHome?'בית':'חוץ'));
+ assert(/מחזור \d+/.test(await p.locator('.glast .gsub').textContent()));
+ assert((await p.locator('.glast').textContent()).includes(homePts>awayPts?'ניצחון':'הפסד'));
+ assert((await p.locator('.gnext .gwho').textContent()).includes(nextFixture.o));assert((await p.locator('.gnext .gmeta').textContent()).includes(nextFixture.t));assert((await p.locator('.gnext .gvenue').textContent()).includes(nextFixture.v));assert((await p.locator('.gnext .gsoon').textContent()).trim().length>0);
  assert((await p.locator('a.grow.future').first().getAttribute('href')).includes('#/league/'));
  assert((await p.locator('a.gall').getAttribute('href')).endsWith('#/schedule'));
  // Timeline order: the technical loss (28.10) sits at the top, the most recent game (18.11) adjacent to the last-game card.
  assert((await p.locator('.gpast .grow').first().textContent()).includes('מודיעין בארות'));assert((await p.locator('.gpast .grow').first().textContent()).includes('טכני'));
- assert((await p.locator('.gpast .grow').last().textContent()).includes('אזור חממי'));
- assert((await p.locator('a.grow.past').first().getAttribute('href')).includes('2026-11-11-'));assert((await p.locator('a.grow.past').last().getAttribute('href')).includes('2026-11-18-'));
+ assert((await p.locator('a.grow.past').first().getAttribute('href')).includes('2026-11-11-'));
+ assert((await p.locator('a.grow.past').last().getAttribute('href')).includes('2026-12-30-'));
  // League-style W/L badges on every past row, no text chips.
- assert.equal(await p.locator('.gpast .grow .bdg').count(),3);assert.equal(await p.locator('.gpast .grow .L').count(),3);assert.equal(await p.locator('.gpast .gtag').count(),0);
+ assert.equal(await p.locator('.gpast .grow .bdg').count(),pastRows);assert.equal(await p.locator('.gpast .gtag').count(),0);
  if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-${width}.png`,fullPage:true});
  if(width===390)await p.screenshot({path:artifacts+`/review-games-${colorScheme}-390.png`});
  await p.locator('a.gstats').click();await p.waitForSelector('.sum');await p.evaluate(()=>{window.header=document.querySelector('#game-header');window.bottom=document.querySelector('.nav');window.scrollTo(0,170)});
@@ -45,13 +65,36 @@ for(const width of [320,360,390,430,820,1280])for(const colorScheme of ['light',
  await p.evaluate(()=>document.querySelector('.game-nav a[href*="/players"]').click());await p.waitForURL('**/*players?q=4');await p.waitForSelector('#game-content .pr');await p.evaluate(()=>scrollTo(0,1100));const deepY=await p.evaluate(()=>scrollY);await p.evaluate(()=>document.querySelector('.game-nav a[href*="/court"]').click());await p.waitForURL('**/*court?q=4');await p.waitForSelector('#game-content .crt');assert.equal(await p.evaluate(()=>scrollY),deepY);
  await p.goBack();await p.waitForURL('**/*players?q=4');assert.equal(await p.locator('#game-content h2').first().textContent(),'הפועל יפו צעירים');
  await p.goForward();await p.waitForURL('**/*court?q=4');
- await p.locator('.nav a[href="#/players"]').click();await p.waitForSelector('table');assert.equal(await p.locator('tbody tr').count(),15);if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-players-${width}.png`,fullPage:true});assert((await p.locator('tr').filter({hasText:'י. מוראדי'}).textContent()).includes('–'));
+ await p.locator('.nav a[href="#/players"]').click();await p.waitForSelector('table');assert.equal(await p.locator('tbody tr').count(),15);if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-season-players-${width}.png`,fullPage:true});assert((await p.locator('tr').filter({hasText:'י. מוראדי'}).locator('a.plink').getAttribute('href')).includes('/players/'));assert.equal(await p.locator('tbody a.plink .pav').count(),15);
+ // League screen: the wide table keeps every column and scrolls inside its own box, never the page.
+ await p.goto(base+'#/league'); await p.waitForSelector('.tgrid.row');
+ assert.equal(await p.locator('.tgrid.row').count(),leagueJson.teams.length);
+ assert.equal(await p.locator('.tgrid.row .stk2').count(),leagueJson.teams.length);
+ assert.equal(await p.locator('.pow-row').count(),leagueJson.teams.length);
+ if(width<=430)assert(await p.evaluate(()=>{const el=document.querySelector('.tscroll');return el.scrollWidth>el.clientWidth+40}),`league scrolls ${width}`);
+ assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),`league overflow ${width}`);
+ if([390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-league-wide-${width}.png`,fullPage:true});
+ // Club screen: per-quarter card with its sample size, and the streak sentence.
+ await p.goto(base+'#/league/1500181'); await p.waitForSelector('.qcard .qcell');
+ assert.equal(await p.locator('.qcard .qcell').count(),4);
+ assert((await p.locator('.qcard .qsample').textContent()).includes('6 משחקים'));
+ assert((await p.locator('.streak-line').textContent()).includes('רצף נוכחי'));
+ if([390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-team-quarters-${width}.png`,fullPage:true});
+ // Player screen: photo, shooting split and one row per scoresheet game.
+ await p.goto(base+'#/players'); await p.waitForSelector('a.plink');
+ await p.locator('a.plink').first().click(); await p.waitForSelector('.phero');
+ assert.equal(await p.locator('.gm-table tbody tr').count(),scoresheetCount);
+ assert.equal(await p.locator('.phero .pav img').count(),1);
+ if([390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-player-${width}.png`,fullPage:true});
+ await p.goto(base+'#/players/'+encodeURIComponent('י. שטרית')); await p.waitForSelector('.phero');
+ assert.equal(await p.locator('.phero .pav.ini').count(),1);
+ assert.equal(await p.locator('.phero .pav img').count(),0);
  await p.locator('.nav a[href="#/team"]').click();await p.waitForSelector('.cmp');assert((await p.locator('h1').textContent()).includes('נתוני הקבוצה'));if([320,390,1280].includes(width)&&colorScheme==='light')await p.screenshot({path:artifacts+`/review-team-${width}.png`,fullPage:true});
  assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),`overflow ${width}`);
  // Direct compatibility link opens the schedule screen; future opponents link to that club's season.
  await p.goto(base+'#full');await p.waitForSelector('.schedule .fxr');assert((await p.locator('.schedule .fxr').count())>0);
  assert((await p.locator('.schedule .fnl').first().getAttribute('href')).includes('#/league/'));
- assert.equal(await p.locator('.gm:not(.tech)').count(),2);assert.equal(await p.locator('.gm.tech').count(),1);
+ assert.equal(await p.locator('.gm:not(.tech)').count(),scoresheetCount);assert.equal(await p.locator('.gm.tech').count(),techCount);
  await p.goto(base+'#/games/not-a-real-game/overview');await p.waitForSelector('h1');assert.equal(await p.locator('h1').textContent(),'המסך לא נמצא');
  results.push({width,colorScheme});await c.close();
 }

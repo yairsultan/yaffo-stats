@@ -92,17 +92,39 @@ export const gameURL = (game, tab = 'overview', q = 0) => `/games/${game.id}/${t
 // League data (league.json, IBBA results). Names differ slightly between the league and fixtures.json, so match on a normalized name.
 export const US_ID = 1500181;
 export const normTeam = name => String(name).replace(/["״'׳”“]/g, '').replace(/[\/\-–]/g, ' ').replace(/שוהם/g, 'שהם').replace(/\s+/g, ' ').trim();
+// Current streak from a chronological form list of 'W'/'L': how many consecutive games of the last result.
+export function streakOf(form) {
+  if (!Array.isArray(form) || !form.length) return null;
+  const win = form[form.length - 1] === 'W';
+  let n = 0;
+  for (let i = form.length - 1; i >= 0 && (form[i] === 'W') === win; i -= 1) n += 1;
+  return { win, n };
+}
 export function leagueTable(league) {
   if (!league?.teams || !league?.games) return [];
-  const rows = new Map(league.teams.map(t => [t.id, { id: t.id, name: t.name, us: t.id === US_ID, w: 0, l: 0, pf: 0, pa: 0, form: [], tech: 0, pfn: 0, pan: 0, agp: 0 }]));
-  for (const g of league.games) {
+  const rows = new Map(league.teams.map(t => [t.id, { id: t.id, name: t.name, us: t.id === US_ID, w: 0, l: 0, hw: 0, hl: 0, aw: 0, al: 0, pf: 0, pa: 0, form: [], tech: 0, pfn: 0, pan: 0, agp: 0 }]));
+  // Form, streaks and last-10 are only meaningful in the order the games were played.
+  const ordered = [...league.games].sort((a, b) => `${a.d}T${a.t ?? ''}`.localeCompare(`${b.d}T${b.t ?? ''}`));
+  for (const g of ordered) {
     if (g.hs === undefined || g.as === undefined) continue;
-    for (const [id, f, a] of [[g.h, g.hs, g.as], [g.a, g.as, g.hs]]) {
+    for (const [id, f, a, home] of [[g.h, g.hs, g.as, true], [g.a, g.as, g.hs, false]]) {
       const row = rows.get(id); if (!row) continue;
       const win = f > a; row[win ? 'w' : 'l']++; row.pf += f; row.pa += a; row.form.push(win ? 'W' : 'L'); if (g.tech) row.tech++; else { row.pfn += f; row.pan += a; row.agp++; }
+      if (home) { if (win) row.hw++; else row.hl++; } else if (win) row.aw++; else row.al++;
     }
   }
-  const totals = [...rows.values()].map(r => { const gp = r.w + r.l; return { ...r, gp, pct: gp ? r.w / gp : 0, ppg: r.agp ? r.pfn / r.agp : 0, papg: r.agp ? r.pan / r.agp : 0, diff: r.pf - r.pa }; });
+  const totals = [...rows.values()].map(r => {
+    const gp = r.w + r.l, last10 = r.form.slice(-10);
+    return { ...r, gp, pct: gp ? r.w / gp : 0, ppg: r.agp ? r.pfn / r.agp : 0, papg: r.agp ? r.pan / r.agp : 0, diff: r.pf - r.pa,
+      diffPg: gp ? (r.pf - r.pa) / gp : 0,
+      l10: { w: last10.filter(x => x === 'W').length, l: last10.filter(x => x === 'L').length, n: last10.length }, streak: streakOf(r.form) };
+  });
+  // Gap in league points behind the leader. Null when the official points are not available.
+  const withGap = list => {
+    const points = list.map(r => r.leaguePoints).filter(Number.isFinite);
+    const lead = points.length === list.length && points.length ? Math.max(...points) : null;
+    return list.map(r => ({ ...r, gb: lead == null || !Number.isFinite(r.leaguePoints) ? null : lead - r.leaguePoints }));
+  };
   const official = Array.isArray(league.standings) ? [...league.standings].sort((a, b) => a.rank - b.rank) : [];
   const unique = new Set(official.map(r => r.id));
   const valid = official.length === totals.length && unique.size === totals.length && official.every((r, i) => {
@@ -111,10 +133,10 @@ export function leagueTable(league) {
   });
   if (valid) {
     const totalsById = new Map(totals.map(row => [row.id, row]));
-    return official.map(r => ({ ...totalsById.get(r.id), officialRank: r.rank, leaguePoints: r.pts }));
+    return withGap(official.map(r => ({ ...totalsById.get(r.id), officialRank: r.rank, leaguePoints: r.pts })));
   }
   // An incomplete or mismatched snapshot is not an official table. Preserve records, but not guessed rankings.
-  return totals.sort((a, b) => a.name.localeCompare(b.name, 'he'));
+  return withGap(totals.sort((a, b) => a.name.localeCompare(b.name, 'he')));
 }
 export const teamByName = (table, name) => table.find(r => normTeam(r.name) === normTeam(name));
 // Tone of a record: green with more wins, red with more losses, neutral when level or no games yet.
@@ -242,3 +264,83 @@ export function usPlayedList(games, league, fixtures = []) {
   });
   return items;
 }
+
+// ---------------------------------------------------------------------------
+// League-wide ratings (our own metric, not an IBBA figure).
+// Power rating: a simple SRS - each team's average margin, adjusted for the
+// strength of its opponents and for home court, solved iteratively until the
+// ratings are consistent with each other. Technical results are left out.
+// Remaining SOS: the average rating of the opponents still to play.
+export function powerRatings(league) {
+  const teams = league?.teams || [];
+  const played = (league?.games || []).filter(g => !g.tech && Number.isFinite(g.hs) && Number.isFinite(g.as));
+  const future = (league?.games || []).filter(g => !Number.isFinite(g.hs) || !Number.isFinite(g.as));
+  const rating = new Map(teams.map(t => [t.id, 0]));
+  if (!teams.length) return { hca: 0, rating, sos: new Map(), sosRank: new Map(), played: 0, remaining: 0 };
+  // Home court advantage measured from this season's own results.
+  const hca = played.length ? played.reduce((sum, g) => sum + g.hs - g.as, 0) / played.length : 0;
+  for (let pass = 0; pass < 40; pass += 1) {
+    const next = new Map();
+    for (const team of teams) {
+      const mine = played.filter(g => g.h === team.id || g.a === team.id);
+      if (!mine.length) { next.set(team.id, 0); continue; }
+      const total = mine.reduce((sum, g) => {
+        const home = g.h === team.id;
+        const f = home ? g.hs : g.as, a = home ? g.as : g.hs;
+        return sum + (f - a) - (home ? hca : -hca) + (rating.get(home ? g.a : g.h) || 0);
+      }, 0);
+      next.set(team.id, total / mine.length);
+    }
+    const mean = [...next.values()].reduce((sum, v) => sum + v, 0) / next.size;
+    for (const [id, value] of next) rating.set(id, value - mean);
+  }
+  const sos = new Map();
+  for (const team of teams) {
+    const left = future.filter(g => g.h === team.id || g.a === team.id);
+    sos.set(team.id, left.length ? left.reduce((sum, g) => sum + (rating.get(g.h === team.id ? g.a : g.h) || 0), 0) / left.length : null);
+  }
+  const ranked = teams.filter(t => sos.get(t.id) != null).sort((a, b) => sos.get(b.id) - sos.get(a.id));
+  return { hca, rating, sos, sosRank: new Map(ranked.map((t, i) => [t.id, i + 1])), played: played.length, remaining: future.length };
+}
+
+// Points scored and conceded per quarter for one team, from the games with a
+// captured split. Overtime is kept apart so it never inflates a regulation quarter.
+export function teamQuarterProfile(league, swish, id) {
+  const played = (league?.games || []).filter(g => !g.tech && Number.isFinite(g.hs) && Number.isFinite(g.as) && (g.h === id || g.a === id));
+  const pf = [0, 0, 0, 0], pa = [0, 0, 0, 0];
+  let n = 0, ot = 0, otf = 0, ota = 0;
+  for (const g of played) {
+    const split = swishQuarters(swish, g);
+    if (!split) continue;
+    const home = g.h === id;
+    const mine = home ? split.h : split.a, theirs = home ? split.a : split.h;
+    n += 1;
+    for (let i = 0; i < 4; i += 1) { pf[i] += mine[i]; pa[i] += theirs[i]; }
+    if (split.ot) { ot += 1; otf += mine[4]; ota += theirs[4]; }
+  }
+  return { n, played: played.length, pf, pa, ot, otf, ota };
+}
+
+// Scoresheet dates are d/m/yyyy, so they sort numerically, not as strings.
+const dkey = d => { const [day, m, y] = d.split('/').map(Number); return y * 10000 + m * 100 + day; };
+
+// One player across the scoresheet games: season totals, the team's estimated
+// free-throw attempts, and the game-by-game log behind the detail screen.
+export function playerDetail(games, name) {
+  const log = [];
+  let jersey = null, gp = 0, pts = 0, t2 = 0, t3 = 0, ft = 0, fouls = 0, foulsKnown = true, attempts = 0, attemptGames = 0;
+  for (const g of games) {
+    const player = g.us.pl.find(p => p.nm === name);
+    if (!player) continue;
+    const s = stats(player.ev);
+    if (jersey == null && Number.isInteger(player.n)) jersey = player.n;
+    log.push({ date: g.d, gameId: g.id, opp: g.opponent.n, usPts: g.us.pts, oppPts: g.opponent.pts, win: g.us.pts > g.opponent.pts, gp: player.gp, pts: s.pts, t2: s.t2, t3: s.t3, ft: s.ft, fouls: player.f ? player.f.length : null });
+    if (!player.gp) continue;
+    gp += player.gp; pts += s.pts; t2 += s.t2; t3 += s.t3; ft += s.ft;
+    if (player.f) fouls += player.f.length; else foulsKnown = false;
+    // fta is [our attempts, opponent attempts] for the games where it was reconstructed from the sheet.
+    if (Array.isArray(g.fta) && Number.isFinite(g.fta[0])) { attempts += g.fta[0]; attemptGames += 1; }
+  }
+  return { nm: name, jersey, gp, pts, t2, t3, ft, fouls: foulsKnown ? fouls : null, attempts: attemptGames ? attempts : null, attemptGames, log: log.sort((a, b) => dkey(b.date) - dkey(a.date)) };
+}
+export const playerId = name => encodeURIComponent(name);

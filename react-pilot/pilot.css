@@ -388,3 +388,102 @@ h2{font-size:16px;font-weight:800;line-height:1.3;margin:0 0 8px}
 .tq .tqp+.tqp::before{content:'·';opacity:.5}
 .tq b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tq .otl{font-style:normal;font-size:10px;font-weight:700;color:var(--ink);background:var(--chip);border-radius:6px;padding:1px 5px}
+
+/* --- wide league table (approved mockup): sticky rank + team, horizontal scroll --- */
+.wide-card{padding:14px 0 6px}
+.wide-card h2{margin:0 14px 2px}
+.wide-sub{margin:0 14px 10px;font-size:11.5px;color:var(--mut);line-height:1.55}
+.wide-sub a{color:var(--us)}
+.scroll-hint{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--us);background:color-mix(in srgb,var(--us) 12%,transparent);border-radius:9px;padding:2px 7px;margin:0 14px 8px}
+.tscroll{min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.tgrid{display:grid;grid-template-columns:26px minmax(150px,1fr) 52px 46px 38px 48px 48px 50px 50px 48px 52px 58px;align-items:center;width:100%;min-width:664px;padding:0 14px}
+.tgrid.row{color:inherit;text-decoration:none}
+.tgrid .h{font-size:10px;font-weight:800;color:var(--mut);text-align:center;padding:0 2px 6px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card)}
+.tgrid .c{font-size:12.5px;font-variant-numeric:tabular-nums;padding:9px 2px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;background:var(--card)}
+.tgrid .rank{font-size:12px;font-weight:800;color:var(--mut);text-align:center;position:sticky;right:0;z-index:2}
+.tgrid .team{text-align:start;font-size:12.5px;font-weight:700;padding:9px 6px;position:sticky;right:26px;z-index:2;box-shadow:-9px 0 10px -9px rgba(10,20,40,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgrid .h.rank,.tgrid .h.team{position:sticky;z-index:3}
+.tgrid .h.rank{right:0}.tgrid .h.team{right:26px;text-align:start;padding-inline-start:6px;box-shadow:-9px 0 10px -9px rgba(10,20,40,.35)}
+.tgrid.us .c,.tgrid.us .h{background:color-mix(in srgb,var(--us) 11%,var(--card))}
+.tgrid.us .team{font-weight:900}
+.tgrid.row:focus-visible{outline:2px solid var(--us);outline-offset:-2px}
+.pct{font-weight:700}.gb{color:var(--mut)}
+.dpos{color:var(--win);font-weight:700}.dneg{color:var(--loss);font-weight:700}
+.tgrid .rec{font-weight:700}
+.stk2{display:inline-flex;align-items:center;justify-content:center;height:19px;min-width:34px;padding:0 6px;border-radius:9px;font-size:10.5px;font-weight:800;color:var(--mut);background:var(--chip)}
+.stk2.w{background:color-mix(in srgb,var(--win) 20%,transparent);color:var(--win)}
+.stk2.l{background:color-mix(in srgb,var(--loss) 20%,transparent);color:var(--loss)}
+.legend{margin:10px 14px 4px;font-size:11px;line-height:1.55;color:var(--mut)}
+.legend b{color:var(--ink)}
+/* --- power rating card (our own metric) --- */
+.pow-card{padding:12px 14px}
+.pow-note{margin:2px 0 8px;font-size:11.5px;line-height:1.6;color:var(--mut);text-align:start}
+.pow-note b{color:var(--ink)}
+.pow-head{display:grid;grid-template-columns:20px 1fr 58px 62px;gap:6px;font-size:10px;font-weight:800;color:var(--mut);padding:0 0 4px;border-bottom:1px solid var(--line);text-align:center}
+.pow-head span:nth-child(2){text-align:start}
+.pow-row{display:grid;grid-template-columns:20px 1fr 58px 62px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.pow-row:last-of-type{border-bottom:0}
+.pow-row.us{font-weight:900}
+.pow-row .pn{font-weight:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pow-row .v{font-variant-numeric:tabular-nums;text-align:center;font-weight:800}
+.pow-row .v.pos{color:var(--win)}.pow-row .v.neg{color:var(--loss)}
+.pow-row .v.sos{font-weight:700;color:var(--mut)}
+.opt-badge{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--us);border-radius:7px;padding:1px 6px;vertical-align:middle;margin-inline-start:6px}
+/* --- team streak sentence --- */
+.streak-line{margin:8px 0 0;font-size:12px;color:#9FB0CC;text-align:center}
+.streak-line b{color:#fff}
+.streak-line b.pos{color:#7ee2a8}.streak-line b.neg{color:#ffb3b3}
+/* --- per-quarter card --- */
+.qcard{padding:12px 14px}
+.qsample{margin:2px 0 0;font-size:11.5px;color:var(--mut);line-height:1.55}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.qgrid.has-ot{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:399px){.qgrid,.qgrid.has-ot{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qgrid.has-ot>.qcell:last-child:nth-child(odd){grid-column:1/-1}}
+.qcell{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:9px 6px;display:grid;gap:2px;justify-items:center;text-align:center}
+.qcell.strong{border-color:var(--us);box-shadow:inset 0 0 0 1px var(--us)}
+.qcell.ot{background:transparent}
+.ql{font-size:11px;color:var(--mut);font-weight:700}
+.qp{font-size:19px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.qm{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.qm.pos{color:var(--win)}.qm.neg{color:var(--loss)}
+.qs{font-size:10px;color:var(--mut)}
+.qins{font-size:12px;color:var(--mut);margin:10px 0 0;line-height:1.6}
+.qins b{color:var(--ink)}
+.qmv{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}
+.qexpl{font-size:11px;color:var(--mut);line-height:1.6;margin:6px 0 0}
+.qempty{color:var(--mut);text-align:center;padding:18px 8px;border:1px dashed var(--line);border-radius:12px;margin-top:10px;font-size:13px}
+/* --- player photos, table link and player screen --- */
+.pav{width:26px;height:26px;border-radius:50%;overflow:hidden;background:var(--chip);border:1px solid var(--line);display:inline-grid;place-items:center;flex:none}
+.pav img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+.pav.ini{font-size:11px;font-weight:800;color:var(--mut);letter-spacing:.04em}
+.pav.big{width:76px;height:76px;border-width:2px;border-color:rgba(255,255,255,.28)}
+.pav.big.ini{font-size:24px;color:#fff;background:rgba(255,255,255,.14)}
+.plink{display:flex;align-items:center;gap:7px;min-width:0;color:inherit;text-decoration:none}
+.pnm{font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.sc.season-player-scroll th.p{width:150px;min-inline-size:150px}
+.season-player-scroll tbody th.p a{white-space:nowrap}
+.credit{margin:10px 0 0;font-size:11.5px;color:var(--mut);line-height:1.6}
+.credit a{color:var(--us)}
+.phero{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
+.phero h1{font-size:21px;margin:0;line-height:1.2;text-align:start}
+.phero .pmeta{font-size:12px;color:#9FB0CC;margin-top:3px}
+.back{color:#9FB0CC;font-size:12px;font-weight:700;text-decoration:none}
+.shotrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.shotrow:last-of-type{border-bottom:0}
+.shotrow .lbl{font-weight:700}
+.shotrow .num{font-weight:800;font-variant-numeric:tabular-nums}
+.shotrow .avg{color:var(--mut);font-size:12px;min-width:70px;text-align:end}
+.mk-w{color:var(--win);font-weight:800}.mk-l{color:var(--loss);font-weight:800}
+.gm-table{width:100%;border-collapse:collapse}
+.gm-table td,.gm-table th{font-size:13px;padding:7px 6px;border-bottom:1px solid var(--line);text-align:center}
+.gm-table .p{text-align:start;font-weight:700}
+.note{font-size:12px;color:var(--mut);line-height:1.65;margin:10px 0 0}
+.note .est{font-size:11px;background:var(--chip);border-radius:6px;padding:1px 6px;color:var(--ink);font-weight:700}
+
+/* Narrow phones: keep the whole players table inside the card instead of
+   clipping the last column, by trimming the name column and cell padding. */
+@media (max-width:430px){
+  .sc.season-player-scroll th.p{width:142px;min-inline-size:142px}
+  .sc.season-player-scroll td,.sc.season-player-scroll th{padding-inline:2px}
+}

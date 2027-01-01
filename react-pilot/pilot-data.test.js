@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, swishQuarters, withScoresheetResults, teamProfile, prepInsights } from './pilot-data.js';
+import { prepareGames, playerFoulState, gameId, stats, seasonPlayers, quarterPoints, parseQuarter, createNavigationTracker, gameURL, teamGames, swishStats, swishQuarters, withScoresheetResults, teamProfile, prepInsights, streakOf, powerRatings, teamQuarterProfile, playerDetail } from './pilot-data.js';
 const source = JSON.parse(readFileSync(new URL('../games.json', import.meta.url)));
 const games = prepareGames(source);
 test('source is immutable, all game identities stable across reordering', () => {
@@ -178,7 +178,10 @@ test('official league ranks and points match the complete IBBA snapshot, includi
   assert.deepEqual(table.map(r => r.id), ids);
   assert.deepEqual(table.map(r => r.officialRank), ids.map((_, i) => i + 1));
   assert.deepEqual(table.map(r => r.leaguePoints), points);
-  for (const { officialRank, leaguePoints, ...row } of table) assert.deepEqual(row, base.find(r => r.id === row.id));
+  // gb (the gap in league points behind the leader) is derived from the official points, so it belongs to the snapshot view only.
+  for (const { officialRank, leaguePoints, gb, ...row } of table) { const { gb: withoutPoints, ...same } = base.find(r => r.id === row.id); assert.deepEqual(row, same); }
+  assert.deepEqual(table.map(r => r.gb), points.map(p => points[0] - p));
+  assert.deepEqual(base.map(r => r.gb), base.map(() => null));
   for (const bad of [snapshot.standings.slice(1), snapshot.standings.map((r, i) => i === 0 ? { ...r, w: r.w + 1 } : r), snapshot.standings.map(r => ({ ...r, rank: 1 }))]) {
     assert.deepEqual(leagueTable({ ...league, standings: bad }), base);
   }
@@ -194,4 +197,77 @@ test('quarter splits come from Swish only when the periods add up to the officia
   const plain = find('2026-12-30', 1500181, 1500158);
   assert.equal(swishQuarters(swish, { ...plain, hs: plain.hs + 1 }), null, 'a split that contradicts the official score is dropped');
   assert.equal(swishQuarters(swish, { d: plain.d, h: plain.h, a: plain.a }), null, 'a game without an official score has no split');
+});
+
+test('a streak counts only the games of the current run, from the most recent backwards', () => {
+  assert.deepEqual(streakOf(['W','W','L','W']), {win:true, n:1});
+  assert.deepEqual(streakOf(['L','W','W','W']), {win:true, n:3});
+  assert.deepEqual(streakOf(['W','L','L']), {win:false, n:2});
+  assert.equal(streakOf([]), null);
+});
+
+test('home and away records, last ten and gap come from the played results in date order', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const league = JSON.parse(await readFile(new URL('../league.json', import.meta.url)));
+  const table = leagueTable(league);
+  for (const row of table) {
+    assert.equal(row.hw + row.hl + row.aw + row.al, row.gp);
+    assert.equal(row.l10.w + row.l10.l, Math.min(row.gp, 10));
+    assert.equal(row.l10.n, Math.min(row.gp, 10));
+    assert.equal(row.streak.n >= 1, true);
+    assert.equal(row.streak.win, row.form.at(-1) === 'W');
+    assert.equal(row.gb, table[0].leaguePoints - row.leaguePoints);
+  }
+  assert.equal(table[0].gb, 0);
+  assert.deepEqual(table.map(r => r.officialRank), table.map((_, i) => i + 1));
+});
+
+test('the power rating is centred, opponent adjusted and ignores technical results', () => {
+  const teams = [{id:1,name:'A'},{id:2,name:'B'},{id:3,name:'C'}];
+  const league = {teams, games:[
+    {d:'1',t:'20:00',h:1,a:2,hs:80,as:60},{d:'2',t:'20:00',h:1,a:3,hs:78,as:58},
+    {d:'3',t:'20:00',h:2,a:3,hs:70,as:65},{d:'4',t:'20:00',h:1,a:2,hs:8,as:42,tech:true},
+    {d:'5',t:'20:00',h:2,a:1},
+  ]};
+  const power = powerRatings(league);
+  const total = [...power.rating.values()].reduce((a,b)=>a+b,0);
+  assert(Math.abs(total) < 1e-9);
+  assert.equal([...power.rating.entries()].sort((a, b) => b[1] - a[1])[0][0], 1);
+  assert.equal(power.rating.get(1) > 0, true);
+  assert.equal(power.played, 3);
+  assert.equal(power.remaining, 1);
+  assert.equal(power.sos.get(1), power.rating.get(2));
+  assert.equal(power.sos.get(3), null);
+  // The only remaining game is team 1 away at team 2, the weakest opponent, so that is the easiest run-in.
+  assert.equal(power.sosRank.get(1), 2);
+  assert.equal(power.sosRank.get(2), 1);
+});
+
+test('quarter profile counts only games with a split and keeps overtime apart', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [league, swish] = await Promise.all(['league','swish'].map(async p => JSON.parse(await readFile(new URL(`../${p}.json`, import.meta.url)))));
+  const us = teamQuarterProfile(league, swish, 1500181);
+  assert.equal(us.played, 7);
+  assert.equal(us.n, 6);
+  assert.equal(us.pf.reduce((a,b)=>a+b,0), 355);
+  assert.equal(us.pa.reduce((a,b)=>a+b,0), 385);
+  assert.equal(us.ot, 0);
+  const synthetic = {games:[{d:'x',h:5,a:6,hs:80,as:78}]};
+  const split = {games:{'x|5|6':{q:{h:[20,20,20,15,5],a:[18,18,18,21,3]}}}};
+  const profile = teamQuarterProfile(synthetic, split, 5);
+  assert.deepEqual([profile.n, profile.ot, profile.otf, profile.ota], [1, 1, 5, 3]);
+  assert.deepEqual(profile.pf, [20,20,20,15]);
+});
+
+test('a player page adds up: points, shot splits and the games he actually played', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const games = prepareGames(JSON.parse(await readFile(new URL('../games.json', import.meta.url))));
+  const detail = playerDetail(games, 'א. שטרוזברג');
+  assert.equal(detail.pts, detail.t2 * 2 + detail.t3 * 3 + detail.ft);
+  assert.equal(detail.log.length, 7);
+  assert.equal(detail.gp, 7);
+  assert.equal(detail.jersey, 23);
+  const ts = d => { const [day, m, y] = d.split('/').map(Number); return new Date(y, m - 1, day).getTime(); };
+  assert.deepEqual(detail.log.map(g => ts(g.date)), detail.log.map(g => ts(g.date)).sort((a, b) => b - a));
+  assert.equal(playerDetail(games, 'איש לא קיים').log.length, 0);
 });

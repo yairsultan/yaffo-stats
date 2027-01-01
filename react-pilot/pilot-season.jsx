@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, swishQuarters, teamLeagueBenchmark } from './pilot-data.js';
-import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
+import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, swishQuarters, teamLeagueBenchmark, powerRatings, teamQuarterProfile, playerId } from './pilot-data.js';
+import { useData, NotFound, ScreenLink, Comparison, Balance, Form, Avatar } from './pilot-ui.jsx';
 function SeasonHeader({ title }) {
   const { games, league, table } = useData();
   const tech = usTechLosses(league);
@@ -104,7 +104,8 @@ export function SeasonPlayers() {
   const key = ['gp','pts','avg','t3','ft','f'].includes(search.get('sort')) ? search.get('sort') : 'pts';
   const setKey = value => setSearch({sort:value}, {replace:true});
   const columns = [['gp', 'מש׳'], ['pts', 'נק׳'], ['avg', 'ממוצע'], ['t3', 'שלשות'], ['ft', 'עונשין'], ['f', 'עבירות']];
-  return <><SeasonHeader title="שחקני העונה" /><main className="card"><div className="sc season-player-scroll" role="region" aria-label="טבלת שחקני העונה" tabIndex={0}><table><thead><tr><th className="p" scope="col">שחקן</th>{columns.map(([k, label]) => <th key={k} scope="col" aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{seasonPlayers(games, key).map(p => <tr key={p.nm}><th className="p" scope="row">{p.nm}</th>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div></main></>;
+  const rows = seasonPlayers(games, key);
+  return <><SeasonHeader title="שחקני העונה" /><main className="card"><div className="sc season-player-scroll" role="region" aria-label="טבלת שחקני העונה" tabIndex={0}><table><thead><tr><th className="p" scope="col">שחקן</th>{columns.map(([k, label]) => <th key={k} scope="col" aria-sort={key === k ? 'descending' : undefined}><button onClick={() => setKey(k)}>{label}{key === k ? ' ▾' : ''}</button></th>)}</tr></thead><tbody>{rows.map(p => <tr key={p.nm}><th className="p" scope="row"><ScreenLink className="plink" to={`/players/${playerId(p.nm)}`} aria-label={`${p.nm} · כל הנתונים של השחקן`}><Avatar name={p.nm} /><span className="pnm">{p.nm}</span></ScreenLink></th>{columns.map(([k]) => <td className={k === 'pts' ? 'bg' : ''} key={k}>{p[k] === null ? '–' : round1(p[k])}</td>)}</tr>)}</tbody></table></div><p className="note credit">תמונות השחקנים מהעמודים הרשמיים ב<a href="https://ibasketball.co.il/" target="_blank" rel="noreferrer">אתר איגוד הכדורסל</a>. שחקן בלי תמונה באתר האיגוד מוצג עם ראשי התיבות שלו.</p></main></>;
 }
 export function SeasonTeam() {
   const { games } = useData();
@@ -112,20 +113,65 @@ export function SeasonTeam() {
   return <><SeasonHeader title="נתוני הקבוצה" /><main className="card"><h2>ממוצע למשחק</h2><p className="mini average-note">לפי {games.length} משחקים עם טופס משחק, ללא תוצאות טכניות.</p><div className="team-labels"><b style={{ color: teamA.col }}>{US}</b><b style={{ color: teamB.col }}>יריבות</b></div>{[['pts', 'נקודות'], ['t3', 'שלשות'], ['ft', 'עונשין שנקלעו'], ['fl', 'עבירות אישיות']].map(([k, label]) => <Comparison key={k} label={label} a={average(games, g => g.us[k])} b={average(games, g => g.opponent[k])} teamA={teamA} teamB={teamB} low={k === 'fl'} />)}</main><main><MarginChart /></main></>;
                                                     }
 
+const pctText = p => p >= 1 ? '1.000' : p.toFixed(3).slice(1);
+const streakOfRow = r => r.streak;
+const signed = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(round1(n))}`;
+// Our own power rating: an opponent- and venue-adjusted average margin (SRS).
+// It is a reading aid next to the official table, never a replacement for it.
+function PowerCard({ league, table }) {
+  const power = powerRatings(league);
+  const rows = [...table].sort((a, b) => (power.rating.get(b.id) ?? 0) - (power.rating.get(a.id) ?? 0));
+  return <section className="card pow-card">
+    <h2>דירוג כוח <span className="opt-badge">מדד שלנו</span></h2>
+    <p className="pow-note">מדד אחד שמסכם את העונה עד כה: ממוצע הפרש הנקודות של כל קבוצה, מתוקן לרמת היריבה ולמגרש הביתי (יתרון ביתיות מחושב מהעונה עצמה: {round1(power.hca)} נק׳). זה לא מדד רשמי של איגוד הכדורסל ולא תחליף לדירוג ולנקודות הליגה. <b>לוח</b> הוא מקום הקושי של המשחקים שנותרו, 1 = הלוח הקשה ביותר.</p>
+    <div className="pow-head" aria-hidden="true"><span>#</span><span>קבוצה</span><span>כוח</span><span>לוח</span></div>
+    {rows.map((r, index) => {
+      const value = power.rating.get(r.id) ?? 0, rank = power.sosRank.get(r.id);
+      return <div className={`pow-row${r.us ? ' us' : ''}`} key={r.id}>
+        <span className="v">{index + 1}</span>
+        <span className="pn">{r.name}</span>
+        <span className={`v ${value > 0 ? 'pos' : value < 0 ? 'neg' : ''}`} dir="ltr">{signed(value)}</span>
+        <span className="v sos">{rank ? `לוח ${rank}` : '–'}</span>
+      </div>;
+    })}
+    <p className="legend">מבוסס על {power.played} משחקים שהסתיימו, ללא תוצאות טכניות. {power.remaining} משחקים נותרו עד סוף העונה.</p>
+  </section>;
+}
 export function SeasonLeague() {
   const { table, league } = useData();
   if (!table.length) return <><SeasonHeader title="מצב הליגה" /><main className="card"><p className="empty">נתוני הליגה אינם זמינים כרגע.</p></main></>;
-  const official = table.length > 0 && table.every(r => r.officialRank != null);
-  return <><SeasonHeader title="מצב הליגה" /><main><section className="card lt-card"><h2>טבלה ומאזן</h2>
-    {official ? <p className="mini standings-source">דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>.</p> : <p className="mini standings-source">הדירוג הרשמי אינו זמין כרגע. הקבוצות מוצגות לפי שם.</p>}
-    <p className="mini average-note">קלעה וספגה: ממוצעים למשחקים ששוחקו, ללא תוצאות טכניות. מספר המשחקים, המאזן וההפרש כוללים אותן.</p>
-    <div className="lt-head" aria-hidden="true"><span /><span>קבוצה</span><span className="c-gp">מש׳</span><span className="c-avg">קלעה</span><span className="c-avg">ספגה</span><span>נק׳ ליגה</span><span>מאזן</span><span>הפרש</span><span /></div>
-    {table.map(r => <ScreenLink className={`tr${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}>
-      <span className="no" aria-label={r.officialRank != null ? `מקום ${r.officialRank}` : 'מיקום לא זמין'}>{r.officialRank ?? '–'}</span><span className="tn"><span className="nm">{r.name}</span><span className="tf"><Form form={r.form} />{r.tech > 0 ? <span className="mini average-count">{r.agp} לממוצע</span> : null}</span></span>
-      <span className="c-gp num">{r.gp}</span><span className="c-avg num">{round1(r.ppg)}</span><span className="c-avg num">{round1(r.papg)}</span><span className="c-pts num" aria-label={r.leaguePoints != null ? `${r.leaguePoints} נקודות ליגה` : 'נקודות ליגה לא זמינות'}>{r.leaguePoints ?? '–'}</span><span className="c-bal"><Balance row={r} /></span>
-      <span className={`diff num ${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}`} dir="ltr">{r.diff > 0 ? '+' : ''}{r.diff}</span><svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
-    </ScreenLink>)}
-  </section></main></>;
+  const official = table.every(r => r.officialRank != null);
+  return <><SeasonHeader title="מצב הליגה" /><main>
+    <section className="card wide-card">
+      <h2>טבלת הליגה</h2>
+      <p className="wide-sub">{official ? <>דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>. </> : 'הדירוג הרשמי אינו זמין כרגע. '}כל הנתונים מהתוצאות ששוחקו. הטבלה נגללת לצדדים.</p>
+      <span className="scroll-hint" aria-hidden="true">גלול לצדדים ←</span>
+      <div className="tscroll">
+        <div className="tgrid head" aria-hidden="true">
+          <div className="h rank" /><div className="h team">קבוצה</div>
+          <div className="h">מאזן</div><div className="h">אחוז</div><div className="h">פער</div>
+          <div className="h">בית</div><div className="h">חוץ</div><div className="h">קלעה</div><div className="h">ספגה</div>
+          <div className="h">הפרש</div><div className="h">10 אחר׳</div><div className="h">רצף</div>
+        </div>
+        {table.map(r => <ScreenLink className={`tgrid row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`} aria-label={`${r.name} · ${r.officialRank != null ? `מקום ${r.officialRank} · ` : ''}מאזן ${r.w}-${r.l} · ${r.leaguePoints ?? '?'} נקודות ליגה`}>
+          <span className="c rank">{r.officialRank ?? '–'}</span>
+          <span className="c team">{r.name}</span>
+          <span className="c rec" dir="ltr">{r.w}-{r.l}</span>
+          <span className="c pct" dir="ltr">{pctText(r.pct)}</span>
+          <span className="c gb" dir="ltr">{r.gb == null ? '–' : r.gb === 0 ? '—' : r.gb}</span>
+          <span className="c rec" dir="ltr">{r.hw}-{r.hl}</span>
+          <span className="c rec" dir="ltr">{r.aw}-{r.al}</span>
+          <span className="c" dir="ltr">{round1(r.ppg).toFixed(1)}</span>
+          <span className="c" dir="ltr">{round1(r.papg).toFixed(1)}</span>
+          <span className={`c ${r.diffPg > 0 ? 'dpos' : r.diffPg < 0 ? 'dneg' : ''}`} dir="ltr">{signed(r.diffPg)}</span>
+          <span className="c rec" dir="ltr">{r.l10.w}-{r.l10.l}</span>
+          <span className="c">{r.streak ? <span className={`stk2 ${r.streak.win ? 'w' : 'l'}`}>{r.streak.n}{r.streak.win ? 'נ׳' : 'ה׳'}</span> : '–'}</span>
+        </ScreenLink>)}
+      </div>
+      <p className="legend"><b>מאזן</b> ניצחונות–הפסדים · <b>אחוז</b> ניצחונות מתוך המשחקים ששוחקו · <b>פער</b> נקודות ליגה מהמקום הראשון · <b>בית</b>/<b>חוץ</b> המאזן בכל מגרש · <b>קלעה</b>/<b>ספגה</b> ממוצע נקודות למשחק, ללא תוצאות טכניות · <b>הפרש</b> ממוצע נקודות למשחק · <b>10 אחר׳</b> עד עשרת המשחקים האחרונים (בינתיים כל העונה, 7–9 משחקים) · <b>רצף</b> ניצחונות או הפסדים רצופים.</p>
+    </section>
+    <PowerCard league={league} table={table} />
+  </main></>;
 }
 const benchmarkSummary = [
   ['pts', 'נקודות שקלעה'], ['ptsA', 'נקודות שספגה'], ['p3', 'שלשות שקלעה'],
@@ -162,6 +208,30 @@ function QuarterSplit({ split, home }) {
   const mine = home ? split.h : split.a, theirs = home ? split.a : split.h;
   return <div className="tq"><span className="tql">רבעים</span>{mine.map((pts, i) => <span className="tqp" key={i}>{i === 4 ? <i className="otl">הארכה</i> : null}<b dir="ltr">{pts}–{theirs[i]}</b></span>)}</div>;
 }
+const streakSentence = streak => !streak ? 'אין עדיין משחקים' : streak.n === 1 ? (streak.win ? 'ניצחון אחד' : 'הפסד אחד') : `${streak.n} ${streak.win ? 'ניצחונות' : 'הפסדים'} רצופים`;
+const one = value => round1(value).toFixed(1);
+// Points and plus/minus per quarter, with the sample size that produced them.
+// Overtime is its own cell, so a single extra period never distorts a regulation quarter.
+function QuarterCard({ league, swish, id }) {
+  const profile = teamQuarterProfile(league, swish, id);
+  if (!profile.n) return <section className="card qcard"><h2>רבעים</h2><p className="qsample">אין עדיין פירוט רבעים לקבוצה הזו.</p><div className="qempty">אין נתוני רבעים</div><p className="qexpl">הפירוט מגיע ממסכי ההשוואה של אפליקציית Swish, ויתווסף למשחקים שכבר יש להם פירוט.</p></section>;
+  const scored = profile.pf.map(v => v / profile.n), conceded = profile.pa.map(v => v / profile.n), margins = scored.map((v, i) => v - conceded[i]);
+  const best = margins.indexOf(Math.max(...margins)), worst = margins.indexOf(Math.min(...margins));
+  const cell = (label, points, against, extra = '') => {
+    const margin = points - against;
+    return <div className={`qcell${extra}`}><span className="ql">{label}</span><b className="qp" dir="ltr">{one(points)}</b><span className={`qm ${margin > 0.05 ? 'pos' : margin < -0.05 ? 'neg' : ''}`} dir="ltr">{margin > 0 ? '+' : margin < 0 ? '−' : ''}{one(Math.abs(margin))}</span><span className="qs">ספגה {one(against)}</span></div>;
+  };
+  const otMargin = profile.ot ? (profile.otf - profile.ota) / profile.ot : 0;
+  return <section className="card qcard"><h2>רבעים</h2>
+    <p className="qsample">מבוסס על <b>{profile.n} משחקים</b> עם פירוט רבעים מתוך {profile.played} ששוחקו{profile.ot ? ` · הארכה לפי ${profile.ot === 1 ? 'משחק אחד' : `${profile.ot} משחקים`}` : ''}.</p>
+    <div className={`qgrid${profile.ot ? ' has-ot' : ''}`}>
+      {scored.map((points, i) => cell(`רבע ${i + 1}`, points, conceded[i], i === best ? ' strong' : ''))}
+      {profile.ot ? cell('הארכה', profile.otf / profile.ot, profile.ota / profile.ot, ' ot') : null}
+    </div>
+    <p className="qins">הרבע החזק: <b>רבע {best + 1}</b> · <span className="qmv" dir="ltr">{margins[best] > 0 ? '+' : margins[best] < 0 ? '−' : ''}{one(Math.abs(margins[best]))}</span> להפרש · הרבע החלש: <b>רבע {worst + 1}</b> · <span className="qmv" dir="ltr">{margins[worst] > 0 ? '+' : margins[worst] < 0 ? '−' : ''}{one(Math.abs(margins[worst]))}</span> להפרש</p>
+    <p className="qexpl">המספר הגדול הוא ממוצע הנקודות ברבע, והמספר שאחריו הוא ממוצע ההפרש (נקודות שלנו פחות נקודות היריבה).{profile.ot ? ' ההארכה מחושבת בנפרד ואינה נכללת ברבע הרביעי.' : ''}</p>
+  </section>;
+}
 export function LeagueTeam() {
   const { table, league, games, swish } = useData();
   const { teamId } = useParams();
@@ -170,7 +240,7 @@ export function LeagueTeam() {
   const nameOf = id => league.teams.find(t => t.id === id)?.name;
   const toISO = d => d.split('/').reverse().join('-');
   const list = teamGames(league, row.id);
-  return <><header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{row.name}</h1><div className="rec tm"><Balance row={row} /><Form form={row.form} /></div></header><main><TeamLeagueCard key={row.id} league={league} swish={swish} teamId={row.id} /><h2 className="benchmark-history">היסטוריית משחקים</h2><section className="card">{list.map(g => {
+  return <><header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{row.name}</h1><div className="rec tm"><Balance row={row} /><Form form={row.form} /></div><p className="streak-line">רצף נוכחי: <b className={row.streak ? (row.streak.win ? 'pos' : 'neg') : ''}>{streakSentence(row.streak)}</b>{row.l10.n > 1 ? <> · {row.l10.w}-{row.l10.l} בעשרת המשחקים האחרונים</> : null}</p></header><main><TeamLeagueCard key={row.id} league={league} swish={swish} teamId={row.id} /><QuarterCard key={`q-${row.id}`} league={league} swish={swish} id={row.id} /><h2 className="benchmark-history">היסטוריית משחקים</h2><section className="card">{list.map(g => {
     const [y, m, d] = g.d.split('-');
     const ours = row.us ? games.find(x => toISO(x.d) === g.d) : null;
     const quarters = swishQuarters(swish, { d: g.d, h: g.hid, a: g.aid, hs: g.home ? g.f : g.a, as: g.home ? g.a : g.f });

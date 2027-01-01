@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useRef } 
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { production, trackNavigation } from './analytics.js';
 import { TABS, round1, createNavigationTracker, balanceTone } from './pilot-data.js';
+import { photoURL, initialsOf } from './players.js';
 export const Data = createContext(null);
 export const useData = () => useContext(Data);
 const savedScroll = new Map();
@@ -83,4 +84,13 @@ export function Form({ form, max = 5 }) {
   const last = (form || []).slice(-max);
   if (!last.length) return null;
   return <span className="fm" dir="ltr" aria-label={`${last.filter(x => x === 'W').length} ניצחונות מתוך ${last.length} האחרונים`}>{last.map((x, i) => <i key={i} className={x}>{x}</i>)}</span>;
+}
+
+// Player photo from the IBBA gallery. A player without one keeps a readable
+// initials badge in the same circle, so the table stays aligned either way.
+export function Avatar({ name, big = false }) {
+  const src = photoURL(name);
+  return src
+    ? <span className={`pav${big ? ' big' : ''}`}><img src={src} alt="" loading="lazy" decoding="async" /></span>
+    : <span className={`pav ini${big ? ' big' : ''}`} aria-hidden="true">{initialsOf(name)}</span>;
 }
