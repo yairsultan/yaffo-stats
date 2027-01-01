@@ -343,7 +343,7 @@ const ZONE_PTS = { t3: pairs(Z3), t2: pairs(Z2), ft: pairs(ZFT) };
 function CourtPanel({ team, q, max }) {
   const s = stats(team.ev, q), isUs = team.us, arc = 'M35 250V170A115 115 0 0 1 265 170V250Z';
   const shade = n => (0.03 + 0.1 * n / max).toFixed(3);
-  const marks = (key, n, rad = 4.6) => <g className={`mk ${key}`}>{ZONE_PTS[key].slice(0, Math.max(0, n)).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={rad} />)}</g>;
+  const zone = (key, x, y, n) => <text className={`zn ${key}`} x={x} y={y} textAnchor="middle" dominantBaseline="central">{n}</text>;
   return <div className={`rs-court ${isUs ? 'us' : 'them'}`}>
     <div className="hd"><b>{isUs ? US_LABEL : team.n}</b><span>{s.pts} נק׳</span></div>
     <svg viewBox="0 0 300 260" width="100%" style={{ direction: 'ltr' }} role="img" aria-label={`מפת קליעות ${team.n}. ${s.t3} שלשות, ${s.t2} סלי 2, ${s.ft} עונשין.`}>
@@ -358,9 +358,9 @@ function CourtPanel({ team, q, max }) {
         <circle cx="150" cy="228" r="7" />
         <path d="M135 238H165" />
       </g>
-      {marks('t3', s.t3)}
-      {marks('t2', s.t2)}
-      {marks('ft', s.ft, 3.7)}
+      {zone('t3', 150, 36, s.t3)}
+      {zone('t2', 150, 88, s.t2)}
+      {zone('ft', 150, 130, s.ft)}
     </svg>
     <div className="crt-kv">
       {[[s.t3, 'שלשות'], [s.t2, 'סלי 2'], [s.ft, 'עונשין']].map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
@@ -377,6 +377,6 @@ export function GameCourt() {
       <CourtPanel team={game.us} q={q} max={max} />
       <CourtPanel team={game.opponent} q={q} max={max} />
     </div>
-    <p className="rs-cmpnote">כל נקודה היא קליעה שנקלעה: שלשות מחוץ לקשת, סלי 2 בפנים, עונשין בעיגול. ככל שאזור כהה יותר, כך נקלעו בו יותר.</p>
+    <p className="rs-cmpnote">המספר בכל אזור הוא מספר הקליעות שנקלעו בו: שלשות מחוץ לקשת, סלי 2 בפנים, עונשין בעיגול. ככל שאזור כהה יותר, כך נקלעו בו יותר.</p>
   </section>;
 }
