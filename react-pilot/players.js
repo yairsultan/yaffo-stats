@@ -1,12 +1,11 @@
 // Player photos from the official IBBA player gallery (ibasketball.co.il).
-// Three rostered players have no photo there, so their row shows their initials instead.
+// Three rostered players have no photo on their IBBA profile, so their row shows their initials instead.
 export const PLAYER_PHOTOS = {
   'א. שטרוזברג': 'shtruzberg.jpg',
   'י. הדס': 'hadas.jpg',
   'ד. בניש': 'banish.jpg',
   'ט. סולטן': 'soltan-t.jpg',
   'א. מנור': 'manor.jpg',
-  'ד. מרינה': 'marina.jpg',
   'א. ארנוביץ': 'arnovitz-a.jpg',
   'א. בן יאיר': 'ben-yair.jpg',
   'ד. ששון': 'sasson.jpg',
