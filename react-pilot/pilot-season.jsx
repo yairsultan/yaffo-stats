@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, teamLeagueBenchmark } from './pilot-data.js';
+import { US, US_ID, average, round1, seasonPlayers, gameURL, teamByName, usTechLosses, usPlayedList, teamGames, leagueTable, swishStats, swishQuarters, teamLeagueBenchmark } from './pilot-data.js';
 import { useData, NotFound, ScreenLink, Comparison, Balance, Form } from './pilot-ui.jsx';
 function SeasonHeader({ title }) {
   const { games, league, table } = useData();
@@ -156,6 +156,12 @@ function TeamLeagueCard({ league, swish, teamId }) {
     </details>
   </section>;
 }
+// Period-by-period points from the Swish app, read from the viewed team's side like the row score above it.
+// Only the games with a captured split get this line, and a fifth period is labelled as overtime.
+function QuarterSplit({ split, home }) {
+  const mine = home ? split.h : split.a, theirs = home ? split.a : split.h;
+  return <div className="tq"><span className="tql">רבעים</span>{mine.map((pts, i) => <span className="tqp" key={i}>{i === 4 ? <i className="otl">הארכה</i> : null}<b dir="ltr">{pts}–{theirs[i]}</b></span>)}</div>;
+}
 export function LeagueTeam() {
   const { table, league, games, swish } = useData();
   const { teamId } = useParams();
@@ -167,12 +173,15 @@ export function LeagueTeam() {
   return <><header className="hero"><div className="top">ליגה ב׳ · עונת 2026/27</div><h1 id="screen-heading" tabIndex={-1}>{row.name}</h1><div className="rec tm"><Balance row={row} /><Form form={row.form} /></div></header><main><TeamLeagueCard key={row.id} league={league} swish={swish} teamId={row.id} /><h2 className="benchmark-history">היסטוריית משחקים</h2><section className="card">{list.map(g => {
     const [y, m, d] = g.d.split('-');
     const ours = row.us ? games.find(x => toISO(x.d) === g.d) : null;
+    const quarters = swishQuarters(swish, { d: g.d, h: g.hid, a: g.aid, hs: g.home ? g.f : g.a, as: g.home ? g.a : g.f });
+    const split = quarters ? <QuarterSplit split={quarters} home={g.home} /> : null;
+    const rowClass = `tg${quarters ? ' qh' : ''}`;
     const chev = <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">{ours ? <path d="m14 6-6 6 6 6" /> : swishStats(swish, { d: g.d, h: g.hid, a: g.aid }) ? <path d="m6 9 6 6 6-6" /> : null}</svg>;
-    const body = <><div className={`bdg ${g.win ? 'W' : 'L'}`} dir="ltr" aria-label={g.win ? 'ניצחון' : 'הפסד'}>{g.win ? 'W' : 'L'}</div><div className="tm-main"><div className="t">{nameOf(g.oppId)}</div><div className="s"><span className="dt2" dir="ltr">{d}/{m}/{y}</span><span className={`pill ha${g.home ? '' : ' away'}`}>{g.home ? 'בית' : 'חוץ'}</span>{g.scoreSrc === 'scoresheet' && <span>לפי טופס המשחק</span>}</div></div><div className="sc2" dir="ltr">{g.f}–{g.a}</div>{chev}</>;
-    if (ours) return <ScreenLink className="tg link" key={`${g.d}-${g.oppId}`} to={gameURL(ours)}>{body}</ScreenLink>;
+    const body = <><div className={`bdg ${g.win ? 'W' : 'L'}`} dir="ltr" aria-label={g.win ? 'ניצחון' : 'הפסד'}>{g.win ? 'W' : 'L'}</div><div className="tm-main"><div className="t">{nameOf(g.oppId)}</div><div className="s"><span className="dt2" dir="ltr">{d}/{m}/{y}</span><span className={`pill ha${g.home ? '' : ' away'}`}>{g.home ? 'בית' : 'חוץ'}</span>{g.scoreSrc === 'scoresheet' && <span>לפי טופס המשחק</span>}</div></div><div className="sc2" dir="ltr">{g.f}–{g.a}</div>{chev}{split}</>;
+    if (ours) return <ScreenLink className={`${rowClass} link`} key={`${g.d}-${g.oppId}`} to={gameURL(ours)}>{body}</ScreenLink>;
     const st = swishStats(swish, { d: g.d, h: g.hid, a: g.aid });
-    if (!st) return <div className="tg" key={`${g.d}-${g.oppId}`}>{body}</div>;
+    if (!st) return <div className={rowClass} key={`${g.d}-${g.oppId}`}>{body}</div>;
     const mine = g.home ? st.h : st.a, theirs = g.home ? st.a : st.h;
-    return <details className="tgd" key={`${g.d}-${g.oppId}`}><summary className="tg">{body}</summary><div className="tgs"><div className="tgs-h"><b style={{ color: 'var(--usT)' }}>{row.name}</b><b style={{ color: 'var(--themT)' }}>{nameOf(g.oppId)}</b></div>{[['p3', 'שלשות'], ['p2', 'סלי 2'], ['ft', 'עונשין'], ['fouls', 'עבירות']].map(([k, label]) => <Comparison key={k} label={label} a={mine[k]} b={theirs[k]} teamA={{ col: 'var(--usT)', hex: 'var(--us)' }} teamB={{ col: 'var(--themT)', hex: 'var(--them)' }} low={k === 'fouls'} />)}</div></details>;
+    return <details className="tgd" key={`${g.d}-${g.oppId}`}><summary className={rowClass}>{body}</summary><div className="tgs"><div className="tgs-h"><b style={{ color: 'var(--usT)' }}>{row.name}</b><b style={{ color: 'var(--themT)' }}>{nameOf(g.oppId)}</b></div>{[['p3', 'שלשות'], ['p2', 'סלי 2'], ['ft', 'עונשין'], ['fouls', 'עבירות']].map(([k, label]) => <Comparison key={k} label={label} a={mine[k]} b={theirs[k]} teamA={{ col: 'var(--usT)', hex: 'var(--us)' }} teamB={{ col: 'var(--themT)', hex: 'var(--them)' }} low={k === 'fouls'} />)}</div></details>;
   })}{!list.length && <p className="empty">עדיין אין משחקים.</p>}</section></main></>;
 }
