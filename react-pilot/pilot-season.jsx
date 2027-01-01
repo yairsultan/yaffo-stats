@@ -142,54 +142,103 @@ const streakOfRow = r => r.streak;
 const signed = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(round1(n))}`;
 // Our own power rating: an opponent- and venue-adjusted average margin (SRS).
 // It is a reading aid next to the official table, never a replacement for it.
-function PowerCard({ league, table }) {
+const LEAGUE_TABS = [['table', 'טבלה'], ['avg', 'ממוצעים'], ['ha', 'בית וחוץ'], ['pow', 'דירוג כוח']];
+
+// The last five results, newest on the left: green is a win, grey is a loss.
+function Form5({ form }) {
+  const last = Array.isArray(form) ? form.slice(-5) : [];
+  const cells = last.length ? last : ['', '', '', '', ''];
+  return <span className="f5" dir="rtl" aria-label={last.length ? `חמשת המשחקים האחרונים: ${last.map(f => f === 'W' ? 'ניצחון' : 'הפסד').join(', ')}` : 'אין משחקים'}>
+    {cells.map((f, i) => <i key={i} className={f === 'W' ? 'w' : f === 'L' ? 'l' : 'e'} />)}
+  </span>;
+}
+
+// Power ratings and the remaining-slate rank, as rows of the ליגה card's fourth tab.
+function PowerRows({ league, table }) {
   const power = powerRatings(league);
   const rows = [...table].sort((a, b) => (power.rating.get(b.id) ?? 0) - (power.rating.get(a.id) ?? 0));
-  return <section className="card pow-card">
-    <h2>דירוג כוח <span className="opt-badge">מדד שלנו</span></h2>
-    <p className="pow-note">מדד אחד שמסכם את העונה עד כה: ממוצע הפרש הנקודות של כל קבוצה, מתוקן לרמת היריבה ולמגרש הביתי (יתרון ביתיות: {round1(power.hca)} נק׳, מחושב מהעונה עצמה ומותאם כלפי 3 נק׳). זה לא מדד רשמי של איגוד הכדורסל ולא תחליף לדירוג ולנקודות הליגה. <b>לוח</b> מדרג את המשחקים שנותרו: קבוצה ממוצעת מול הלוח הזה, כולל ביתיות, הייתה מנצחת באחוז מסוים מהמשחקים - והקבוצה עם האחוז הנמוך מקבלת לוח 1 (הקשה ביותר), הגבוה מקבלת את המספר הגבוה. אין כאן ניחוש של מי תנצח, רק כמה קשה הסדר שנשאר.{(() => {
-      const sorted = [...power.sos.entries()].filter(([, v]) => v != null).sort((a, b) => a[1] - b[1]);
-      if (sorted.length < 3) return null;
-      const gap = (sorted[2][1] - sorted[0][1]) * 100;
-      return <>{' '}<b>הפער בין הלוח הראשון לשלישי הוא {round1(gap)} נקודות אחוז בלבד</b>{gap < 2 ? ' - כלומר שלוש הקבוצות בראש הדירוג למעשה בתיקו, ואין להתייחס לסדר ביניהן כהכרעה.' : '.'}</>;
-    })()}</p>
-    <div className="pow-head" aria-hidden="true"><span>#</span><span>קבוצה</span><span>כוח</span><span>לוח</span></div>
+  const max = Math.max(1, ...rows.map(r => Math.abs(power.rating.get(r.id) ?? 0)));
+  const sorted = [...power.sos.entries()].filter(([, v]) => v != null).sort((a, b) => a[1] - b[1]);
+  const gap = sorted.length >= 3 ? (sorted[2][1] - sorted[0][1]) * 100 : null;
+  return <>
+    <div className="lg-grid pow head" aria-hidden="true"><span className="h">#</span><span className="h team">קבוצה</span><span className="h">כוח</span><span className="h">לוח</span></div>
     {rows.map((r, index) => {
       const value = power.rating.get(r.id) ?? 0, rank = power.sosRank.get(r.id);
-      return <div className={`pow-row${r.us ? ' us' : ''}`} key={r.id}>
-        <span className="v">{index + 1}</span>
-        <span className="pn">{r.name}</span>
-        <span className={`v ${value > 0 ? 'pos' : value < 0 ? 'neg' : ''}`} dir="ltr">{signed(value)}</span>
-        <span className="v sos" title={power.sos.get(r.id) == null ? '' : `צפי ניצחון לקבוצה ממוצעת מול הלוח הזה: ${Math.round(power.sos.get(r.id) * 100)}% · ${power.sosLeft.get(r.id)} משחקים נותרו · הפרש צפוי ${signed(power.sosMargin.get(r.id))}`}>{rank ? `${rank}` : '–'}</span>
-      </div>;
+      const width = Math.max(4, Math.abs(value) / max * 100);
+      return <ScreenLink className={`lg-grid pow row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}
+        aria-label={`${r.name} · כוח ${signed(value)} · ${rank ? `לוח ${rank}` : 'אין לוח'}`}>
+        <span className="c rank">{index + 1}</span>
+        <span className="c team">{r.name}</span>
+        <span className="c pwr"><b dir="ltr">{signed(value)}</b><span className="track"><i className={value >= 0 ? 'pos' : 'neg'} style={{ width: `${width}%` }} /></span></span>
+        <span className="c sos" title={power.sos.get(r.id) == null ? '' : `צפי ניצחון לקבוצה ממוצעת מול הלוח הזה: ${Math.round(power.sos.get(r.id) * 100)}% · ${power.sosLeft.get(r.id)} משחקים נותרו · הפרש צפוי ${signed(power.sosMargin.get(r.id))}`}>{rank ?? '–'}</span>
+      </ScreenLink>;
     })}
+    <p className="legend"><b>כוח</b> הוא ממוצע הפרש הנקודות של הקבוצה, מתוקן לרמת היריבה ולמגרש הביתי (יתרון ביתיות: {round1(power.hca)} נק׳, מחושב מהעונה עצמה ומותאם כלפי 3 נק׳). זה לא מדד רשמי של איגוד הכדורסל ולא תחליף לדירוג ולנקודות הליגה.</p>
+    <p className="legend"><b>לוח</b> מדרג את המשחקים שנותרו: קבוצה ממוצעת מול הלוח הזה, כולל ביתיות, הייתה מנצחת באחוז מסוים מהמשחקים - והקבוצה עם האחוז הנמוך מקבלת לוח 1 (הקשה ביותר), הגבוה מקבלת את המספר הגבוה. אין כאן ניחוש של מי תנצח, רק כמה קשה הסדר שנשאר.{gap == null ? null : <>{' '}<b>הפער בין הלוח הראשון לשלישי הוא {round1(gap)} נקודות אחוז בלבד</b>{gap < 2 ? ' - כלומר שלוש הקבוצות בראש הדירוג למעשה בתיקו, ואין להתייחס לסדר ביניהן כהכרעה.' : '.'}</>}</p>
     <p className="legend">מבוסס על {power.played} משחקים שהסתיימו, ללא תוצאות טכניות. {power.remaining} משחקים נותרו עד סוף העונה.</p>
-  </section>;
+  </>;
 }
+
 export function SeasonLeague() {
   const { table, league } = useData();
+  const [search, setSearch] = useSearchParams();
+  const wanted = search.get('tab');
+  const tab = LEAGUE_TABS.some(([key]) => key === wanted) ? wanted : 'table';
+  const setTab = value => setSearch({ tab: value }, { replace: true });
   if (!table.length) return <><SeasonHeader title="מצב הליגה" /><main className="card"><p className="empty">נתוני הליגה אינם זמינים כרגע.</p></main></>;
   const official = table.every(r => r.officialRank != null);
+  const us = table.find(r => r.us);
+  const above = us && us.officialRank > 1 ? table.find(r => r.officialRank === us.officialRank - 1) : null;
+  let rankLine = null;
+  if (us && us.officialRank != null) {
+    if (us.officialRank === 1) rankLine = 'אנחנו במקום הראשון';
+    else if (above && us.leaguePoints != null && above.leaguePoints != null) {
+      const diff = above.leaguePoints - us.leaguePoints;
+      rankLine = `אנחנו במקום ${us.officialRank}, ${diff === 1 ? 'נקודה אחת' : `${diff} נקודות`} מתקום ${above.officialRank}`;
+    } else rankLine = `אנחנו במקום ${us.officialRank}`;
+  }
   return <><SeasonHeader title="מצב הליגה" /><main>
-    <section className="card wide-card">
-      <h2>טבלת הליגה</h2>
-      <p className="wide-sub">{official ? <>דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>. </> : 'הדירוג הרשמי אינו זמין כרגע. '}כל הנתונים מהתוצאות ששוחקו.</p>
-      <div className="tscroll">
-        <div className="tgrid head" aria-hidden="true">
-          <div className="h rank" /><div className="h team">קבוצה</div>
-          <div className="h">מאזן</div><div className="h">הפרש</div><div className="h">רצף</div>
-        </div>
-        {table.map(r => <ScreenLink className={`tgrid row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`} aria-label={`${r.name} · ${r.officialRank != null ? `מקום ${r.officialRank} · ` : ''}מאזן ${r.w}-${r.l} · ${r.leaguePoints ?? '?'} נקודות ליגה`}>
-          <span className="c rank">{r.officialRank ?? '–'}</span>
-          <span className="c team">{r.name}</span>
-          <span className="c rec" dir="ltr">{r.w}-{r.l}</span>
-          <span className={`c ${r.diffPg > 0 ? 'dpos' : r.diffPg < 0 ? 'dneg' : ''}`} dir="ltr">{signed(r.diffPg)}</span>
-          <span className="c">{r.streak ? <span className={`stk2 ${r.streak.win ? 'w' : 'l'}`}>{r.streak.n}{r.streak.win ? 'נ׳' : 'ה׳'}</span> : '–'}</span>
-        </ScreenLink>)}
+    <section className="card lg-card">
+      <div className="lg-tabs" role="group" aria-label="תצוגות טבלת הליגה">
+        {LEAGUE_TABS.map(([key, label]) => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
       </div>
-      <p className="legend"><b>מאזן</b> ניצחונות–הפסדים · <b>הפרש</b> ממוצע נקודות למשחק, ללא תוצאות טכניות · <b>רצף</b> ניצחונות או הפסדים רצופים. פירוט מלא לכל קבוצה, כולל בית וחוץ, במסך הקבוצה.</p>
+      {rankLine ? <p className="lg-rank">{rankLine}</p> : null}
+      {tab === 'table' ? <>
+        <div className="lg-grid tbl head" aria-hidden="true"><span className="h team">קבוצה</span><span className="h">נק׳</span><span className="h">מש׳</span><span className="h">נצ׳</span><span className="h">ה׳</span><span className="h">5 אחרונים</span></div>
+        {table.map(r => <ScreenLink className={`lg-grid tbl row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`}
+          aria-label={`${r.name} · ${r.officialRank != null ? `מקום ${r.officialRank} · ` : ''}${r.leaguePoints ?? '?'} נקודות ליגה · ${r.w} ניצחונות ו־${r.l} הפסדים`}>
+          <span className="c team">{r.name}</span>
+          <span className="c pts">{r.leaguePoints ?? '–'}</span>
+          <span className="c">{r.gp}</span>
+          <span className="c">{r.w}</span>
+          <span className="c">{r.l}</span>
+          <span className="c form"><Form5 form={r.form} /></span>
+        </ScreenLink>)}
+        <p className="legend">{official ? <>דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>. </> : 'הדירוג הרשמי אינו זמין כרגע. '}ניצחון = 2 נקודות, הפסד = נקודה, ולכן גם מספר המשחקים משפיע. ב־5 האחרונים ירוק הוא ניצחון, אפור הוא הפסד, והמשחק האחרון משמאל.</p>
+      </> : null}
+      {tab === 'avg' ? <>
+        <div className="lg-grid avg head" aria-hidden="true"><span className="h team">קבוצה</span><span className="h">קלעה</span><span className="h">ספגה</span><span className="h">הפרש</span></div>
+        {table.map(r => <ScreenLink className={`lg-grid avg row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`} aria-label={`${r.name} · ${round1(r.ppg)} נקודות לקליעה, ${round1(r.papg)} ספיגה, הפרש ${signed(r.diffPg)}`}>
+          <span className="c team">{r.name}</span>
+          <span className="c" dir="ltr">{round1(r.ppg)}</span>
+          <span className="c" dir="ltr">{round1(r.papg)}</span>
+          <span className={`c ${r.diffPg > 0 ? 'dpos' : r.diffPg < 0 ? 'dneg' : ''}`} dir="ltr">{signed(r.diffPg)}</span>
+        </ScreenLink>)}
+        <p className="legend">ממוצע נקודות למשחק, ללא תוצאות טכניות. <b>הפרש</b> הוא נקודות שקלעה פחות ספגה, למשחק.</p>
+      </> : null}
+      {tab === 'ha' ? <>
+        <div className="lg-grid ha head" aria-hidden="true"><span className="h team">קבוצה</span><span className="h">נצ׳ בית</span><span className="h">ה׳ בית</span><span className="h">נצ׳ חוץ</span><span className="h">ה׳ חוץ</span></div>
+        {table.map(r => <ScreenLink className={`lg-grid ha row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`} aria-label={`${r.name} · בבית ${r.hw} ניצחונות ו־${r.hl} הפסדים, בחוץ ${r.aw} ניצחונות ו־${r.al} הפסדים`}>
+          <span className="c team">{r.name}</span>
+          <span className="c">{r.hw}</span>
+          <span className="c">{r.hl}</span>
+          <span className="c">{r.aw}</span>
+          <span className="c">{r.al}</span>
+        </ScreenLink>)}
+        <p className="legend">ניצחונות והפסדים לפי מגרש, מכל המשחקים ששוחקו.</p>
+      </> : null}
+      {tab === 'pow' ? <PowerRows league={league} table={table} /> : null}
     </section>
-    <PowerCard league={league} table={table} />
   </main></>;
 }
 const benchmarkSummary = [
