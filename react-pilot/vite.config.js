@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { copyFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 export default defineConfig({
   base: '/yaffo-stats/',
@@ -17,6 +17,9 @@ export default defineConfig({
     },
     closeBundle() {
       for (const name of ['games.json', 'fixtures.json', 'league.json', 'swish.json']) copyFileSync(resolve('..', name), resolve('dist', name));
+      // Player photos are served from the site root, exactly like the data files. The
+      // committed copies live at the repo root; react-pilot/players is only a local mirror.
+      cpSync(existsSync(resolve('players')) ? resolve('players') : resolve('..', 'players'), resolve('dist', 'players'), { recursive: true });
     },
   }],
   publicDir: false,
