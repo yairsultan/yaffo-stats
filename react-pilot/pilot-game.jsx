@@ -332,12 +332,21 @@ export function GameFlow() {
 }
 
 /* ---------------------------------------------------------------- court */
+const Z3 = [27,216,27,240,273,216,273,240,27,192,273,192,27,168,273,168,27,144,273,144,27,120,273,120,27,96,273,96,140,46,162,46,118,46,184,46,96,46,206,46,140,33,162,33,74,46,118,33,184,33,228,46,27,72,273,72,96,33,206,33,52,46,250,46,140,20,162,20,74,33,228,33,118,20,184,20,96,20,206,20,30,46,52,33,272,46,250,33,74,20,228,20,30,33,52,20,272,33,250,20,30,20,272,20];
+const Z2 = [146,234,146,213,166,234,166,213,126,234,126,213,146,192,186,234,186,213,166,192,126,192,106,234,106,213,186,192,206,234,106,192,146,171,206,213,166,171,126,171,86,234,86,213,206,192,186,171,106,171,86,192,226,234,226,213,146,150,166,150,206,171,126,150,226,192,66,213,86,171,186,150,106,150,66,192,226,171,206,150,146,129,166,129,86,150,66,171,126,129,246,192,186,129,106,129,226,150,246,171,206,129,66,150,86,129,146,108,166,108,126,108,246,150,226,129,186,108,106,108,66,129,206,108,86,108,146,87,166,87,226,108,126,87,186,87,106,87,206,87];
+const ZFT = [133.5,119,144.5,119,155.5,119,166.5,119,133.5,130,144.5,130,155.5,130,166.5,130,133.5,141,144.5,141,155.5,141,166.5,141];
+/* Shot markers: the official scoresheet gives made shots per zone, not per-shot positions, so each marker stands
+   for one made shot inside its zone (corner 3s at the corners, close 2s near the rim) and the zone shade carries
+   the volume. */
+const pairs = a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; };
+const ZONE_PTS = { t3: pairs(Z3), t2: pairs(Z2), ft: pairs(ZFT) };
 function CourtPanel({ team, q, max }) {
   const s = stats(team.ev, q), isUs = team.us, arc = 'M35 250V170A115 115 0 0 1 265 170V250Z';
-  const shade = n => (0.05 + 0.2 * n / max).toFixed(3);
+  const shade = n => (0.03 + 0.1 * n / max).toFixed(3);
+  const marks = (key, n, rad = 4.6) => <g className={`mk ${key}`}>{ZONE_PTS[key].slice(0, Math.max(0, n)).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={rad} />)}</g>;
   return <div className={`rs-court ${isUs ? 'us' : 'them'}`}>
     <div className="hd"><b>{isUs ? US_LABEL : team.n}</b><span>{s.pts} נק׳</span></div>
-    <svg viewBox="0 0 300 260" width="100%" style={{ direction: 'ltr' }} role="img" aria-label={`מפת קליעות ${team.n}`}>
+    <svg viewBox="0 0 300 260" width="100%" style={{ direction: 'ltr' }} role="img" aria-label={`מפת קליעות ${team.n}. ${s.t3} שלשות, ${s.t2} סלי 2, ${s.ft} עונשין.`}>
       <path className="z" fillRule="evenodd" fillOpacity={shade(s.t3)} d={`M10 10H290V250H10Z ${arc}`} />
       <path className="z" fillOpacity={shade(s.t2)} d={arc} />
       <circle className="z" cx="150" cy="130" r="27" fillOpacity={shade(s.ft)} />
@@ -349,6 +358,9 @@ function CourtPanel({ team, q, max }) {
         <circle cx="150" cy="228" r="7" />
         <path d="M135 238H165" />
       </g>
+      {marks('t3', s.t3)}
+      {marks('t2', s.t2)}
+      {marks('ft', s.ft, 3.7)}
     </svg>
     <div className="crt-kv">
       {[[s.t3, 'שלשות'], [s.t2, 'סלי 2'], [s.ft, 'עונשין']].map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
@@ -365,6 +377,6 @@ export function GameCourt() {
       <CourtPanel team={game.us} q={q} max={max} />
       <CourtPanel team={game.opponent} q={q} max={max} />
     </div>
-    <p className="rs-cmpnote">שלושת האזורים: שלשות, סלי 2 ועונשין. ככל שהצבע כהה יותר, כך נקלעו יותר באותו אזור.</p>
+    <p className="rs-cmpnote">כל נקודה היא קליעה שנקלעה: שלשות מחוץ לקשת, סלי 2 בפנים, עונשין בעיגול. ככל שאזור כהה יותר, כך נקלעו בו יותר.</p>
   </section>;
 }

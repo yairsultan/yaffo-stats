@@ -841,6 +841,9 @@ body.rs-wide .pilot-note{display:none}
 .rs-court.them .z{fill:var(--rs-obar3)}
 .rs-court .ln{stroke:var(--rs-mut);stroke-opacity:.55;stroke-width:1.5}
 .rs-court .n{fill:var(--ink);font-size:24px;font-weight:900}
+.rs-court .mk circle{stroke:var(--rs-total);stroke-width:1}
+.rs-court.us .mk circle{fill:var(--rs-us-txt)}
+.rs-court.them .mk circle{fill:var(--rs-them-txt)}
 .rs-court .l{fill:var(--rs-mut);font-size:10.5px;font-weight:600}
 @media (min-width:700px){.rs-courts{grid-template-columns:1fr 1fr}}
 
