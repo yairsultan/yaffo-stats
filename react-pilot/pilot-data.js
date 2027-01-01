@@ -270,7 +270,19 @@ export function usPlayedList(games, league, fixtures = []) {
 // Power rating: a simple SRS - each team's average margin, adjusted for the
 // strength of its opponents and for home court, solved iteratively until the
 // ratings are consistent with each other. Technical results are left out.
-// Remaining SOS: the average rating of the opponents still to play.
+// Remaining SOS, ESPN-style: take a league-average reference team, work out the
+// expected margin of each game still on the slate (opponent rating plus the
+// venue swing), turn each margin into a win probability, and average those.
+// A lower expected win% means a harder slate. Rank 1 is the hardest slate.
+// Abramowitz-Stegun approximation of the error function, good to ~1e-7.
+function erf(x) {
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+  return sign * y;
+}
+
 export function powerRatings(league) {
   const teams = league?.teams || [];
   const played = (league?.games || []).filter(g => !g.tech && Number.isFinite(g.hs) && Number.isFinite(g.as));
@@ -294,13 +306,29 @@ export function powerRatings(league) {
     const mean = [...next.values()].reduce((sum, v) => sum + v, 0) / next.size;
     for (const [id, value] of next) rating.set(id, value - mean);
   }
-  const sos = new Map();
+  // Spread of the actual margins around what the ratings predict: the scale
+  // that turns an expected margin into a win probability.
+  const residuals = played.map(g => (g.hs - g.as) - ((rating.get(g.h) || 0) - (rating.get(g.a) || 0) + hca));
+  const sd = Math.sqrt(residuals.reduce((sum, r) => sum + r * r, 0) / Math.max(1, residuals.length)) || 11;
+  const sos = new Map(), sosMargin = new Map(), sosLeft = new Map();
   for (const team of teams) {
     const left = future.filter(g => g.h === team.id || g.a === team.id);
-    sos.set(team.id, left.length ? left.reduce((sum, g) => sum + (rating.get(g.h === team.id ? g.a : g.h) || 0), 0) / left.length : null);
+    sosLeft.set(team.id, left.length);
+    if (!left.length) { sos.set(team.id, null); sosMargin.set(team.id, null); continue; }
+    let winP = 0, margin = 0;
+    for (const g of left) {
+      const home = g.h === team.id;
+      const opp = rating.get(home ? g.a : g.h) || 0;
+      const m = -opp + (home ? hca : -hca);
+      margin += m;
+      winP += 0.5 * (1 + erf(m / (sd * Math.SQRT2)));
+    }
+    sos.set(team.id, winP / left.length);
+    sosMargin.set(team.id, margin / left.length);
   }
-  const ranked = teams.filter(t => sos.get(t.id) != null).sort((a, b) => sos.get(b.id) - sos.get(a.id));
-  return { hca, rating, sos, sosRank: new Map(ranked.map((t, i) => [t.id, i + 1])), played: played.length, remaining: future.length };
+  // Hardest slate first: the lowest expected win% takes rank 1.
+  const ranked = teams.filter(t => sos.get(t.id) != null).sort((a, b) => sos.get(a.id) - sos.get(b.id));
+  return { hca, sd, rating, sos, sosMargin, sosLeft, sosRank: new Map(ranked.map((t, i) => [t.id, i + 1])), played: played.length, remaining: future.length };
 }
 
 // Points scored and conceded per quarter for one team, from the games with a

@@ -147,7 +147,7 @@ function PowerCard({ league, table }) {
   const rows = [...table].sort((a, b) => (power.rating.get(b.id) ?? 0) - (power.rating.get(a.id) ?? 0));
   return <section className="card pow-card">
     <h2>דירוג כוח <span className="opt-badge">מדד שלנו</span></h2>
-    <p className="pow-note">מדד אחד שמסכם את העונה עד כה: ממוצע הפרש הנקודות של כל קבוצה, מתוקן לרמת היריבה ולמגרש הביתי (יתרון ביתיות מחושב מהעונה עצמה: {round1(power.hca)} נק׳). זה לא מדד רשמי של איגוד הכדורסל ולא תחליף לדירוג ולנקודות הליגה. <b>לוח</b> הוא מקום הקושי של המשחקים שנותרו, 1 = הלוח הקשה ביותר.</p>
+    <p className="pow-note">מדד אחד שמסכם את העונה עד כה: ממוצע הפרש הנקודות של כל קבוצה, מתוקן לרמת היריבה ולמגרש הביתי (יתרון ביתיות מחושב מהעונה עצמה: {round1(power.hca)} נק׳). זה לא מדד רשמי של איגוד הכדורסל ולא תחליף לדירוג ולנקודות הליגה. <b>לוח</b> מדרג את המשחקים שנותרו: קבוצה ממוצעת מול הלוח הזה, כולל ביתיות, הייתה מנצחת באחוז מסוים מהמשחקים - והקבוצה עם האחוז הנמוך מקבלת לוח 1 (הקשה ביותר), הגבוה מקבלת את המספר הגבוה. אין כאן ניחוש של מי תנצח, רק כמה קשה הסדר שנשאר.</p>
     <div className="pow-head" aria-hidden="true"><span>#</span><span>קבוצה</span><span>כוח</span><span>לוח</span></div>
     {rows.map((r, index) => {
       const value = power.rating.get(r.id) ?? 0, rank = power.sosRank.get(r.id);
@@ -155,7 +155,7 @@ function PowerCard({ league, table }) {
         <span className="v">{index + 1}</span>
         <span className="pn">{r.name}</span>
         <span className={`v ${value > 0 ? 'pos' : value < 0 ? 'neg' : ''}`} dir="ltr">{signed(value)}</span>
-        <span className="v sos">{rank ? `לוח ${rank}` : '–'}</span>
+        <span className="v sos" title={power.sos.get(r.id) == null ? '' : `צפי ניצחון לקבוצה ממוצעת מול הלוח הזה: ${Math.round(power.sos.get(r.id) * 100)}% · ${power.sosLeft.get(r.id)} משחקים נותרו · הפרש צפוי ${signed(power.sosMargin.get(r.id))}`}>{rank ? `${rank}` : '–'}</span>
       </div>;
     })}
     <p className="legend">מבוסס על {power.played} משחקים שהסתיימו, ללא תוצאות טכניות. {power.remaining} משחקים נותרו עד סוף העונה.</p>
