@@ -46,7 +46,7 @@ function NavigationEffects() {
     window.addEventListener('scroll', onScroll, { passive: true });
     const id = gamePart(location.pathname), game = games.find(g => g.id === id);
     const last = location.pathname.split('/').filter(Boolean).at(-1);
-    const tab = game ? TABS.find(([key]) => key === last)?.[1] : ({ games: 'משחקים', players: 'שחקני העונה', team: 'קבוצה', league: 'מצב הליגה', schedule: 'לוח המשחקים' }[last]);
+    const tab = game ? TABS.find(([key]) => key === last)?.[1] : ({ games: 'משחקים', players: 'שחקנים', team: 'קבוצה', league: 'מצב הליגה', schedule: 'לוח המשחקים' }[last]);
     if (tab && (!id || game)) { document.title = `${tab}${game ? ` · מול ${game.opponent.n} · ${game.d}` : ' · הפועל יפו צעירים'}${production ? '' : ' · פיילוט'}`; recordNavigation({ game, tab }); }
     return () => window.removeEventListener('scroll', onScroll);
   }, [location, type, games]);
@@ -60,7 +60,7 @@ function NavIcon({ children }) {
 }
 const NAV_SCREENS = [
   ['games', 'משחקים', <NavIcon key="games"><circle cx="12" cy="12" r="9" /><path d="M12 3v18" /><path d="M3 12h18" /><path d="M4.7 5.7c2.6 1.6 4.2 3.8 4.2 6.3s-1.6 4.7-4.2 6.3" /><path d="M19.3 5.7c-2.6 1.6-4.2 3.8-4.2 6.3s1.6 4.7 4.2 6.3" /></NavIcon>],
-  ['players', 'שחקני העונה', <NavIcon key="players"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></NavIcon>],
+  ['players', 'שחקנים', <NavIcon key="players"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></NavIcon>],
   ['team', 'קבוצה', <NavIcon key="team"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" /></NavIcon>],
   ['league', 'ליגה', <NavIcon key="league"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21 1.18.54 2.03 2.03 2.03 5" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></NavIcon>],
 ];

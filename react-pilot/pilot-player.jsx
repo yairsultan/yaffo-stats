@@ -18,7 +18,7 @@ export function PlayerScreen() {
   const avg = gp ? pts / gp : null;
   return <>
     <header className="hero">
-      <div className="top"><ScreenLink className="back" to="/players">‹ שחקני העונה</ScreenLink></div>
+      <div className="top"><ScreenLink className="back" to="/players">‹ שחקנים</ScreenLink></div>
       <div className="phero">
         <Avatar name={name} big />
         <div>
