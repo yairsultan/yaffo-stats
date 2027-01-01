@@ -362,9 +362,6 @@ function CourtPanel({ team, q, max }) {
       {zone('t2', 150, 88, s.t2)}
       {zone('ft', 150, 130, s.ft)}
     </svg>
-    <div className="crt-kv">
-      {[[s.t3, 'שלשות'], [s.t2, 'סלי 2'], [s.ft, 'עונשין']].map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
-    </div>
   </div>;
 }
 

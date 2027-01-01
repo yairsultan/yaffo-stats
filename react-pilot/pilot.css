@@ -843,9 +843,12 @@ body.rs-wide .pilot-note{display:none}
 .rs-court.them .z{fill:var(--rs-obar3)}
 .rs-court .ln{stroke:var(--rs-mut);stroke-opacity:.55;stroke-width:1.5}
 .rs-court .n{fill:var(--ink);font-size:24px;font-weight:900}
-.rs-court .zn{font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--rs-total);stroke-width:3px;stroke-linejoin:round}
-.rs-court .zn.ft{font-size:15px}
-.rs-court .zn.t2{font-size:17px}
+.rs-court .zn{font-weight:900;paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
+.rs-court.us .zn{fill:var(--rs-us-txt)}
+.rs-court.them .zn{fill:var(--rs-them-txt)}
+.rs-court .zn.ft{font-size:20px}
+.rs-court .zn.t2{font-size:25px}
+.rs-court .zn.t3{font-size:27px}
 .rs-court .l{fill:var(--rs-mut);font-size:10.5px;font-weight:600}
 @media (min-width:700px){.rs-courts{grid-template-columns:1fr 1fr}}
 
