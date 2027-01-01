@@ -19,12 +19,17 @@ export function GameLayout() {
   const location = useLocation();
   const game = games.find(g => g.id === gameId);
   const q = parseQuarter(location.search);
-  const [compact, setCompact] = useState(false);
+  const headRef = useRef(null);
+  // The compact state is toggled straight on the element, outside React: no re-render while scrolling, so the
+  // shrink is a pure CSS transition and cannot stutter or feed back into the scroll position.
   useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 18);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    const el = headRef.current, sentinel = document.getElementById('gh-sentinel');
+    if (!el || !sentinel || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(entries => {
+      el.classList.toggle('compact', !entries[0].isIntersecting);
+    }, { threshold: 0, rootMargin: '-4px 0px 0px 0px' });
+    io.observe(sentinel);
+    return () => io.disconnect();
   }, []);
   if (!game) return <NotFound />;
   const us = game.us, them = game.opponent;
@@ -33,27 +38,31 @@ export function GameLayout() {
   const row = played.find(item => item.game && item.game.id === game.id);
   const home = row ? row.home : game.t[0].us;
   return <>
-    <header className={`gh${compact ? ' compact' : ''}`} id="game-header">
-      <div className="gh-row">
-        <ScreenLink className="gh-back" to="/games" aria-label="חזרה לכל המשחקים">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg>
-        </ScreenLink>
-        <div className="gh-mid">
+    <div id="gh-sentinel" aria-hidden="true" />
+    <header className="gh" id="game-header" ref={headRef}>
+      <div className="gh-in">
+        <div className="gh-top">
+          <ScreenLink className="gh-back" to="/games" aria-label="חזרה לכל המשחקים">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg>
+          </ScreenLink>
           <div className="gh-meta">
             <span className={`gh-ha ${home ? 'home' : 'away'}`}>{home ? 'בית' : 'חוץ'}</span>
-            <span className="gh-date">{game.d}</span>
+            <span className="gh-date">{game.d.split("/").slice(0, 2).join(".")}</span>
           </div>
-          <div className="gh-score" id="screen-heading" tabIndex={-1}>
-            <b className="us">{score(us)}</b><i>:</i><b className="them">{score(them)}</b>
-          </div>
-          <div className="gh-names"><span className="us">{US_LABEL}</span><span className="them">{them.n}</span></div>
         </div>
-      </div>
-      <div className="gh-chips" role="group" aria-label="סינון לפי רבע">
-        {QUARTERS.map((label, n) => <ScreenLink key={n} className="gh-chip" to={`${location.pathname}${quarterSearch(n)}`} replace aria-current={q === n ? 'true' : undefined}>
-          <span>{n ? `רבע ${n}` : 'הכול'}</span>
-          <b>{n ? `${quarterPoints(us, n)}:${quarterPoints(them, n)}` : `${us.end[3]}:${them.end[3]}`}</b>
-        </ScreenLink>)}
+        <div className="gh-line">
+          <span className="gh-tm us">{US_LABEL}</span>
+          <span className="gh-sc" id="screen-heading" tabIndex={-1} aria-label={`${score(us)} ל־${score(them)}`}>
+            <b className="us">{score(us)}</b><i>:</i><b className="them">{score(them)}</b>
+          </span>
+          <span className="gh-tm them">{them.sh || them.n}</span>
+        </div>
+        <div className="gh-chips" role="group" aria-label="סינון לפי רבע">
+          {[1, 2, 3, 4].map(n => <ScreenLink key={n} className="gh-chip" to={`${location.pathname}${q === n ? '' : quarterSearch(n)}`} replace aria-current={q === n ? 'true' : undefined} aria-label={`רבע ${n}, ${quarterPoints(us, n)} ל־${quarterPoints(them, n)}`}>
+            <span>רבע {n}</span>
+            <b dir="ltr"><em>{quarterPoints(them, n)}</em><i>:</i><em className="us">{quarterPoints(us, n)}</em></b>
+          </ScreenLink>)}
+        </div>
       </div>
     </header>
     <nav className="rs-gtabs" aria-label="ניווט נתוני המשחק">
