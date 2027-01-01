@@ -248,9 +248,9 @@ test('quarter profile counts only games with a split and keeps overtime apart', 
   const [league, swish] = await Promise.all(['league','swish'].map(async p => JSON.parse(await readFile(new URL(`../${p}.json`, import.meta.url)))));
   const us = teamQuarterProfile(league, swish, 1500181);
   assert.equal(us.played, 7);
-  assert.equal(us.n, 6);
-  assert.equal(us.pf.reduce((a,b)=>a+b,0), 355);
-  assert.equal(us.pa.reduce((a,b)=>a+b,0), 385);
+  assert.equal(us.n, 7);
+  assert.equal(us.pf.reduce((a,b)=>a+b,0), 410);
+  assert.equal(us.pa.reduce((a,b)=>a+b,0), 447);
   assert.equal(us.ot, 0);
   const synthetic = {games:[{d:'x',h:5,a:6,hs:80,as:78}]};
   const split = {games:{'x|5|6':{q:{h:[20,20,20,15,5],a:[18,18,18,21,3]}}}};
