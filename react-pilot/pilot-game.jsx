@@ -216,7 +216,7 @@ function PlayerSheet({ player, isUs, game, detail, onClose }) {
   const log = detail ? [...detail.log].reverse() : [];
   const peak = log.length ? Math.max(...log.map(x => x.pts)) : 0;
   const lmax = Math.max(1, peak);
-  return <dialog className="rs-sheet" ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
+  return <dialog className={`rs-sheet${isUs ? '' : ' them'}`} ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
     <div className="rs-sheet-in">
       <div className="rs-shead">
         <div className="who">
@@ -234,12 +234,14 @@ function PlayerSheet({ player, isUs, game, detail, onClose }) {
         </div>)}
       </div>
       {[['סלי 2', s.t2], ['שלשות', s.t3], ['עונשין', s.ft]].map(([label, n]) => <div className="rs-shrow" key={label}>
-        <span className="lab">{label}</span><span className="val">{n}</span>
+        <span className="lab">{label}</span>
         <span className={`rs-dots${isUs ? '' : ' them'}`} aria-hidden="true">{Array.from({ length: Math.max(0, n) }, (_, i) => <i key={i} className="on" />)}</span>
+        <span className="val">{n}</span>
       </div>)}
       <div className="rs-shrow">
-        <span className="lab">עבירות</span><span className="val">{fouls ?? '–'}</span>
+        <span className="lab">עבירות</span>
         <span className="rs-dots foul" aria-hidden="true">{Array.from({ length: Math.max(5, fouls ?? 0) }, (_, i) => <i key={i} className={fouls != null && i < fouls ? 'on' : ''} />)}</span>
+        <span className="val">{fouls ?? '–'}</span>
       </div>
       {isUs && log.length ? <div className="rs-season">
         <div className="lbl">נקודות בכל משחק העונה</div>

@@ -586,7 +586,7 @@ table.rs-bx{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;b
 .rs-legend .note{flex-basis:100%}
 
 /* --- player sheet --- */
-dialog.rs-sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.3)}
+dialog.rs-sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.3)}
 dialog.rs-sheet::backdrop{background:rgba(12,20,34,.55)}
 .rs-sheet-in{padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .rs-shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
@@ -597,29 +597,31 @@ dialog.rs-sheet::backdrop{background:rgba(12,20,34,.55)}
 .rs-shead .who .n{font-size:17px;font-weight:800;white-space:nowrap}
 .rs-shead .who .m{font-size:11.5px;color:var(--rs-mut)}
 .rs-shead .who .jers{width:46px;height:46px;border-radius:10px;background:var(--rs-them-bg);color:var(--rs-them-txt);display:grid;place-items:center;font-weight:900;font-size:20px}
+dialog.rs-sheet.them .rs-shead .big{color:var(--rs-dot-them)}
+dialog.rs-sheet.them .rs-qcol .qb i{background:var(--rs-obar2)}
 .rs-qcols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:6px}
 .rs-qcol{text-align:center}
 .rs-qcol b{display:block;font-size:15px;font-weight:800}
 .rs-qcol .qb{height:40px;display:flex;align-items:flex-end;justify-content:center;margin-top:9px}
 .rs-qcol .qb i{display:block;width:100%;max-width:44px;border-radius:3px;background:var(--rs-bar2)}
 .rs-qcol span{display:block;font-size:10.5px;color:var(--rs-mut);margin-top:3px}
-.rs-shrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
-.rs-shrow .lab{font-weight:600}
-.rs-shrow .val{font-weight:800;font-size:15px;min-width:18px;text-align:left}
-.rs-dots{display:flex;gap:4px;direction:rtl}
-.rs-dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
-.rs-dots i.on{background:var(--rs-dot-us)}
-.rs-dots.them i.on{background:var(--rs-dot-them)}
-.rs-dots.foul i.on{background:var(--rs-mut)}
-.rs-season{margin-top:12px}
-.rs-season .lbl{font-size:11.5px;color:var(--rs-mut);margin-bottom:6px}
-.rs-season .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.rs-season .bars{display:flex;align-items:flex-end;gap:4px;height:34px;direction:rtl;flex:1}
-.rs-season .bars i{display:block;width:12px;border-radius:2px;background:var(--rs-bar1);min-height:3px}
+.rs-shrow{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rs-shrow .lab{font-weight:600;white-space:nowrap}
+.rs-shrow .val{font-weight:800;font-size:15px;text-align:left;font-variant-numeric:tabular-nums}
+.rs-dots{display:flex;gap:5px;direction:rtl;align-items:center}
+.rs-dots i{width:12px;height:12px;border-radius:50%;background:transparent;border:1.5px solid var(--rs-mut);display:block;box-sizing:border-box;opacity:.55}
+.rs-dots i.on{background:var(--rs-dot-us);border-color:var(--rs-dot-us);opacity:1}
+.rs-dots.them i.on{background:var(--rs-dot-them);border-color:var(--rs-dot-them);opacity:1}
+.rs-dots.foul i.on{background:var(--rs-mut);border-color:var(--rs-mut);opacity:1}
+.rs-season{margin-top:14px}
+.rs-season .lbl{font-size:11.5px;color:var(--rs-mut);margin-bottom:8px}
+.rs-season .row{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.rs-season .bars{display:flex;align-items:flex-end;gap:4px;height:42px;direction:rtl;flex:1 1 auto;min-width:0;border-bottom:1px solid var(--line);padding-bottom:2px}
+.rs-season .bars i{display:block;flex:1 1 0;min-width:0;max-width:22px;border-radius:2px;background:var(--rs-bar1);min-height:3px}
 .rs-season .bars i.cur{background:var(--rs-bar3)}
-.rs-season .kv{text-align:center}
-.rs-season .kv b{display:block;font-size:17px;font-weight:900}
-.rs-season .kv span{display:block;font-size:10.5px;color:var(--rs-mut)}
+.rs-season .kv{text-align:center;flex:0 0 auto;min-width:34px}
+.rs-season .kv b{display:block;font-size:16px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.rs-season .kv span{display:block;font-size:10px;color:var(--rs-mut);margin-top:2px}
 .rs-sbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:14px}
 .rs-sbtns.one{grid-template-columns:1fr}
 .rs-btn{height:44px;border-radius:11px;font:inherit;font-size:14px;font-weight:700;display:grid;place-items:center;border:0;cursor:pointer;text-decoration:none}
