@@ -47,9 +47,9 @@ export function prepareGames(source) {
 export function seasonPlayers(games, key = 'pts') {
   const map = new Map();
   for (const game of games) for (const player of game.us.pl) {
-    const row = map.get(player.nm) || { nm: player.nm, gp: 0, pts: 0, t3: 0, ft: 0, f: 0 };
+    const row = map.get(player.nm) || { nm: player.nm, gp: 0, pts: 0, t2: 0, t3: 0, ft: 0, f: 0 };
     const s = stats(player.ev);
-    row.gp += player.gp; row.pts += s.pts; row.t3 += s.t3; row.ft += s.ft; if (row.f !== null) {
+    row.gp += player.gp; row.pts += s.pts; row.t2 += s.t2; row.t3 += s.t3; row.ft += s.ft; if (row.f !== null) {
       if (player.f === null && player.gp !== 0) row.f = null;
       else row.f += player.f?.length ?? 0;
     }
@@ -116,7 +116,8 @@ export function leagueTable(league) {
   const totals = [...rows.values()].map(r => {
     const gp = r.w + r.l, last10 = r.form.slice(-10);
     return { ...r, gp, pct: gp ? r.w / gp : 0, ppg: r.agp ? r.pfn / r.agp : 0, papg: r.agp ? r.pan / r.agp : 0, diff: r.pf - r.pa,
-      diffPg: gp ? (r.pf - r.pa) / gp : 0,
+      // Average margin per game, on the same games as the averages: technical results excluded.
+      diffPg: r.agp ? (r.pfn - r.pan) / r.agp : 0,
       l10: { w: last10.filter(x => x === 'W').length, l: last10.filter(x => x === 'L').length, n: last10.length }, streak: streakOf(r.form) };
   });
   // Gap in league points behind the leader. Null when the official points are not available.
