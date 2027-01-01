@@ -1,52 +1,360 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
-import { QUARTERS, TABS, quarterPoints, stats, round1, parseQuarter, quarterSearch, bestPlayer, minuteAt, scoreAt, gameURL, playerFoulState } from './pilot-data.js';
-import { useData, ScreenLink, Comparison, NotFound } from './pilot-ui.jsx';
+import { QUARTERS, quarterPoints, stats, round1, parseQuarter, quarterSearch, bestPlayer, minuteAt, scoreAt, gameURL, playerDetail, playerId, usPlayedList } from './pilot-data.js';
+import { useData, ScreenLink, NotFound } from './pilot-ui.jsx';
+
+const US_LABEL = 'יפו צעירים';
+const TAB_TITLES = { overview: 'סקירה', players: 'בוקס סקור', flow: 'מהלך', court: 'מגרש' };
+const TABS = [['overview', 'סקירה'], ['players', 'בוקס סקור'], ['flow', 'מהלך'], ['court', 'מגרש']];
+const pct = (made, attempts) => attempts ? round1(made / attempts * 100) : 0;
+
+function CardHead({ title, note }) {
+  return <div className="rs-chtl"><span className="ttl">{title}</span>{note ? <span className="note">{note}</span> : null}</div>;
+}
+
+/* ---------------------------------------------------------------- game header */
 export function GameLayout() {
-  const { games } = useData(), { gameId } = useParams(), location = useLocation();
-  const game = games.find(g => g.id === gameId), q = parseQuarter(location.search);
+  const { games, league, fixtures } = useData();
+  const { gameId } = useParams();
+  const location = useLocation();
+  const game = games.find(g => g.id === gameId);
+  const q = parseQuarter(location.search);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 18);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   if (!game) return <NotFound />;
-  const [a, b] = game.t, winner = a.pts > b.pts ? a : b;
-  return <><header className="hero" id="game-header"><div className="top gtop"><ScreenLink className="back-btn" to="/games" aria-label="חזרה לכל המשחקים"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg></ScreenLink><span className="game-meta">{game.meta}</span></div><h1 className="game-title" id="screen-heading" tabIndex={-1}>מול {game.opponent.n}</h1><div className="score">{[a, b].map((t, i) => <React.Fragment key={t.n}>{i === 1 && <div><div className="big"><b className={b === winner ? 'w' : 'l'}>{b.pts}</b><i>:</i><b className={a === winner ? 'w' : 'l'}>{a.pts}</b></div><div className="finished"><span className="fin">הסתיים · {winner.sh} ניצחה</span></div></div>}<div className="tm"><div className="crest" style={{ background: t.hex }}>{t.sh.charAt(0)}</div>{t.n}</div></React.Fragment>)}</div><div className="qs">{[1, 2, 3, 4].map(quarter => <div className="qb" key={quarter}>רבע {quarter}<div><b style={{ color: b.hex, opacity: quarterPoints(b, quarter) > quarterPoints(a, quarter) ? 1 : .55 }}>{quarterPoints(b, quarter)}</b> : <b style={{ color: a.hex, opacity: quarterPoints(a, quarter) > quarterPoints(b, quarter) ? 1 : .55 }}>{quarterPoints(a, quarter)}</b></div></div>)}</div></header><nav className="game-nav" aria-label="ניווט נתוני המשחק">{TABS.map(([key, title]) => <ScreenLink key={key} to={gameURL(game, key, q)} aria-current={location.pathname.endsWith(`/${key}`) ? 'page' : undefined}>{title}</ScreenLink>)}</nav><div className="chips">{QUARTERS.map((label, quarter) => <ScreenLink key={quarter} className="chip" to={`${location.pathname}${quarterSearch(quarter)}`} replace aria-current={q === quarter ? 'true' : undefined}>{label}</ScreenLink>)}</div><main id="game-content"><Outlet context={{ game, q }} /></main></>;
+  const us = game.us, them = game.opponent;
+  const score = side => (q ? quarterPoints(side, q) : side.end[3]);
+  const played = usPlayedList(games, league, fixtures);
+  const row = played.find(item => item.game && item.game.id === game.id);
+  const home = row ? row.home : game.t[0].us;
+  return <>
+    <header className={`gh${compact ? ' compact' : ''}`} id="game-header">
+      <div className="gh-row">
+        <ScreenLink className="gh-back" to="/games" aria-label="חזרה לכל המשחקים">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg>
+        </ScreenLink>
+        <div className="gh-mid">
+          <div className="gh-meta">
+            <span className={`gh-ha ${home ? 'home' : 'away'}`}>{home ? 'בית' : 'חוץ'}</span>
+            <span className="gh-date">{game.d}</span>
+          </div>
+          <div className="gh-score" id="screen-heading" tabIndex={-1}>
+            <b className="us">{score(us)}</b><i>:</i><b className="them">{score(them)}</b>
+          </div>
+          <div className="gh-names"><span className="us">{US_LABEL}</span><span className="them">{them.n}</span></div>
+        </div>
+      </div>
+      <div className="gh-chips" role="group" aria-label="סינון לפי רבע">
+        {QUARTERS.map((label, n) => <ScreenLink key={n} className="gh-chip" to={`${location.pathname}${quarterSearch(n)}`} replace aria-current={q === n ? 'true' : undefined}>
+          <span>{n ? `רבע ${n}` : 'הכול'}</span>
+          <b>{n ? `${quarterPoints(us, n)}:${quarterPoints(them, n)}` : `${us.end[3]}:${them.end[3]}`}</b>
+        </ScreenLink>)}
+      </div>
+    </header>
+    <nav className="rs-gtabs" aria-label="ניווט נתוני המשחק">
+      {TABS.map(([key]) => <ScreenLink key={key} to={gameURL(game, key, q)} aria-current={location.pathname.endsWith(`/${key}`) ? 'page' : undefined}>{TAB_TITLES[key]}</ScreenLink>)}
+    </nav>
+    <main id="game-content"><Outlet context={{ game, q }} /></main>
+  </>;
 }
+
+/* ---------------------------------------------------------------- overview */
+function Cmp({ label, a, b, displayA, displayB, low = false }) {
+  const winner = a === b ? '' : (a > b) !== low ? 'us' : 'them';
+  const total = a + b;
+  return <div className="cmp2">
+    <b className={`v us${winner === 'us' ? ' on' : ''}`}>{displayA ?? round1(a)}</b>
+    <div className="mid">
+      <span className="lab">{label}</span>
+      <span className="bar" aria-hidden="true">{total ? <><i className="u" style={{ width: `${a / total * 100}%` }} /><i className="t" style={{ width: `${b / total * 100}%` }} /></> : null}</span>
+    </div>
+    <b className={`v them${winner === 'them' ? ' on' : ''}`}>{displayB ?? round1(b)}</b>
+  </div>;
+}
+
 export function Overview() {
-  const { game, q } = useOutletContext(), [a, b] = game.t;
-  const sa = stats(a.ev, q), sb = stats(b.ev, q), pa = q ? quarterPoints(a, q) : a.pts, pb = q ? quarterPoints(b, q) : b.pts;
-  const winner = a.pts > b.pts ? a : b, loser = winner === a ? b : a;
-  const decisive = [1, 2, 3, 4].reduce((best, quarter) => quarterPoints(winner, quarter) - quarterPoints(loser, quarter) > quarterPoints(winner, best) - quarterPoints(loser, best) ? quarter : best, 1);
-  const best = bestPlayer(game, q), outcome = pa === pb ? 'שוויון' : `${pa > pb ? a.sh : b.sh} ניצחה`;
+  const { game, q } = useOutletContext();
+  const us = game.us, them = game.opponent;
+  const su = stats(us.ev, q), st = stats(them.ev, q);
+  const best = bestPlayer(game, q), bestUs = best.team.us;
   const fta = !q && game.fta;
-  return <><section className="card sum" aria-label={`סיכום ${QUARTERS[q]}`}><div className="sum-head"><h2>{QUARTERS[q]}</h2><span>{outcome}</span></div><div className="sum-score"><div className="sum-team" style={{ color: a.col }}>{a.n}<b>{pa}</b></div><span className="sum-vs">מול</span><div className="sum-team" style={{ color: b.col }}>{b.n}<b>{pb}</b></div></div><div className="sum-note">{q ? <>{pa === pb ? 'ללא הפרש' : <>יתרון של <b>{Math.abs(pa - pb)}</b> ל{pa > pb ? a.sh : b.sh}</>}</> : <>הרבע המכריע: <b>רבע {decisive}</b> · {winner.sh} {quarterPoints(winner, decisive)} מול {loser.sh} {quarterPoints(loser, decisive)}{winner.t3 > loser.t3 && <><br />שלשות: {winner.sh} {winner.t3} מול {loser.sh} {loser.t3}</>}</>}</div></section><section className="card mvp"><div className="n" style={{ color: best.team.col }}>{best.s.pts}</div><div><small>{q ? 'מוביל הרבע' : 'שחקן המשחק'}</small><b>{best.player.nm}</b> · {best.team.sh}<small>{best.s.t3} שלשות · {best.s.t2} סלי 2 · {best.s.ft} עונשין</small></div></section><section className="card"><h2>השוואה · {QUARTERS[q]}</h2>{[['t3', 'שלשות'], ['t2', 'סלי 2']].map(([k, label]) => <Comparison key={k} label={label} a={sa[k]} b={sb[k]} teamA={a} teamB={b} />)}{fta ? <><Comparison label="עונשין · קליעות/זריקות" a={sa.ft} b={sb.ft} displayA={<span className="score-ratio">{sa.ft}/{fta[0]} <small className="estimate-tag">(משוער)</small></span>} displayB={<span className="score-ratio">{sb.ft}/{fta[1]} <small className="estimate-tag">(משוער)</small></span>} teamA={a} teamB={b} /><Comparison label="עונשין · אחוזים" a={fta[0] ? sa.ft / fta[0] * 100 : 0} b={fta[1] ? sb.ft / fta[1] * 100 : 0} displayA={<span className="score-ratio">{round1(fta[0] ? sa.ft / fta[0] * 100 : 0)}%</span>} displayB={<span className="score-ratio">{round1(fta[1] ? sb.ft / fta[1] * 100 : 0)}%</span>} teamA={a} teamB={b} /></> : <Comparison label="עונשין שנקלעו" a={sa.ft} b={sb.ft} teamA={a} teamB={b} />}{!q && <Comparison label="עבירות אישיות" a={a.fl} b={b.fl} teamA={a} teamB={b} low />}</section></>;
+  return <>
+    <section className="rs-card rs-gsec" aria-label={q ? 'מוביל הרבע' : 'שחקן המשחק'}>
+      <CardHead title={q ? 'מוביל הרבע' : 'שחקן המשחק'} note={bestUs ? US_LABEL : them.n} />
+      <div className={`rs-lead${bestUs ? '' : ' them'}`}>
+        <b className="big">{best.s.pts}</b>
+        <div className="who">
+          <span className="nm">{best.player.nm}</span>
+          <span className="sub">מספר {best.player.n} · {bestUs ? US_LABEL : them.n}</span>
+        </div>
+      </div>
+      <div className="rs-leadrows">
+        {[['שלשות', best.s.t3], ['סלי 2', best.s.t2], ['עונשין', best.s.ft]].map(([label, n]) => <div key={label}><b>{n}</b><span>{label}</span></div>)}
+      </div>
+    </section>
+    <section className="rs-card rs-gsec" aria-label="השוואה">
+      <CardHead title="השוואה" note={QUARTERS[q]} />
+      <div className="cmp2-head" aria-hidden="true"><span>אנחנו</span><span>הם</span></div>
+      <div className="cmp2-body">
+        <Cmp label="שלשות" a={su.t3} b={st.t3} />
+        <Cmp label="סלי 2" a={su.t2} b={st.t2} />
+        {fta
+          ? <Cmp label="עונשין · קליעות מתוך זריקות" a={su.ft} b={st.ft} displayA={`${su.ft}/${fta[0]}`} displayB={`${st.ft}/${fta[1]}`} />
+          : <Cmp label="עונשין שנקלעו" a={su.ft} b={st.ft} />}
+        {fta ? <Cmp label="עונשין · אחוזים" a={pct(su.ft, fta[0])} b={pct(st.ft, fta[1])} displayA={`${pct(su.ft, fta[0])}%`} displayB={`${pct(st.ft, fta[1])}%`} /> : null}
+        {!q ? <Cmp label="עבירות אישיות" a={us.fl} b={them.fl} low /> : null}
+      </div>
+      {fta ? <p className="rs-cmpnote">מספר הזריקות מהעונשין משוער מהטופס הרשמי.</p> : null}
+    </section>
+  </>;
 }
-function PlayerFoulMark({ player }) {
-  const { kind, count } = playerFoulState(player);
-  if (kind === 'dnp') return <span className="player-fouls foul-note" data-fouls="dnp">לא שיחק</span>;
-  if (kind === 'unknown') return <span className="player-fouls foul-note" data-fouls="unknown">עבירות: אין נתון</span>;
-  return <span className="player-fouls" data-fouls={count}>
-    <span>עבירות במשחק: <b>{count}</b></span>
-    <span className="foul-circles" aria-hidden="true">{Array.from({ length: Math.max(5, count) }, (_, i) => <i className={i < count ? 'is-filled' : ''} key={i} />)}</span>
-    {player.gp === 0 ? <span className="foul-note">· לא שיחק</span> : null}
-  </span>;
+
+/* ---------------------------------------------------------------- box score */
+const COLUMNS = { pts: { label: 'נקודות', best: true }, m2: { label: 'סלי 2', best: true }, m3: { label: 'שלשות', best: true }, m1: { label: 'עונשין', best: true }, pf: { label: 'עבירות' } };
+const valuesOf = (player, q) => {
+  const s = stats(player.ev, q);
+  return { pts: s.pts, m2: s.t2, m3: s.t3, m1: s.ft, pf: player.f ? player.f.length : null };
+};
+function bestOf(rows, key) {
+  if (!COLUMNS[key].best) return null;
+  const values = rows.map(r => r.v[key]).filter(v => v != null);
+  if (!values.length) return null;
+  const max = Math.max(...values);
+  return max > 0 && values.filter(v => v === max).length < 3 ? max : null;
 }
+function FoulDots({ player }) {
+  if (player.gp === 0 && !player.f?.length) return <span className="fouls-note">לא שיחק</span>;
+  if (!Array.isArray(player.f)) return <span className="fouls-note">אין נתון</span>;
+  const count = player.f.length;
+  return <span className="fouls" aria-label={`${count} עבירות`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}{count > 5 ? <b>{count}</b> : null}</span>;
+}
+function PlayerRow({ player, v, best, keys, onOpen }) {
+  return <tr>
+    <td>
+      <button className="rs-namebtn" onClick={onOpen} aria-label={`${player.nm} · פירוט המשחק`}>
+        <span className="rs-jersey">{player.n}</span>
+        <span className="rs-nmtxt">{player.nm}</span>
+      </button>
+    </td>
+    {keys.map(k => <td key={k} className={`${k === 'pts' ? 'pts' : ''} ${v[k] === 0 ? 'zero' : ''} ${best[k] != null && v[k] === best[k] ? 'hl' : ''}`}>
+      {k === 'pf' ? <FoulDots player={player} /> : v[k] ?? '–'}
+    </td>)}
+  </tr>;
+}
+function BoxTable({ team, q, sort, setSort, onOpen, them }) {
+  const rows = team.pl.map(player => ({ player, v: valuesOf(player, q) }));
+  const best = {};
+  for (const k of ['pts', 'm2', 'm3', 'm1']) best[k] = bestOf(rows, k);
+  const shown = [...rows].sort((a, b) => {
+    const d = (b.v[sort.k] ?? 0) - (a.v[sort.k] ?? 0);
+    return d !== 0 ? d * sort.d : a.player.n - b.player.n;
+  });
+  const total = key => shown.reduce((sum, r) => sum + (r.v[key] ?? 0), 0);
+  const keys = ['pts', 'm2', 'm3', 'm1', 'pf'];
+  return <div className="rs-card">
+    <table className={`rs-bx${them ? ' them' : ''}`}>
+      <thead><tr>
+        <th scope="col">שחקן</th>
+        {keys.map(k => <th key={k} scope="col" className={sort.k === k ? 'sorted' : ''} aria-sort={sort.k === k ? (sort.d < 0 ? 'ascending' : 'descending') : 'none'}>
+          <button onClick={() => setSort(s => s.k === k ? { k, d: -s.d } : { k, d: 1 })}>{COLUMNS[k].label}{sort.k === k ? <span aria-hidden="true">{sort.d < 0 ? '▲' : '▼'}</span> : null}</button>
+        </th>)}
+      </tr></thead>
+      <tbody>{shown.map(({ player, v }) => <PlayerRow key={player.nm} player={player} v={v} best={best} keys={keys} onOpen={() => onOpen(player, them)} />)}</tbody>
+      <tfoot><tr>
+        <th scope="row">סה״כ</th>
+        {keys.map(k => <td key={k} className={k === 'pts' ? 'pts' : ''}>{k === 'pf' ? total('pf') : total(k)}</td>)}
+      </tr></tfoot>
+    </table>
+  </div>;
+}
+
 export function GamePlayers() {
   const { game, q } = useOutletContext();
-  return [...game.t].sort((a, b) => Number(b.us) - Number(a.us)).map(team => <section className="card" key={team.n}><h2 style={{ color: team.col }}>{team.n}</h2>{team.pl.map(player => ({ player, s: stats(player.ev, q) })).sort((a, b) => b.s.pts - a.s.pts || a.player.n - b.player.n).map(({ player: p, s }) => <details className="pr" key={`${q}-${p.n}`}>
-    <summary><span className="no">{p.n}</span><div><div className="nm">{p.nm}</div><div className="sub">{s.t3} שלשות · {s.t2} סלי 2 · {s.ft} עונשין</div><PlayerFoulMark player={p} /></div><b className="pt" style={{ color: s.pts ? team.col : 'var(--mut)' }}>{s.pts}</b></summary>
-    <div className="dt">{[1, 2, 3, 4].map(quarter => <React.Fragment key={quarter}>רבע {quarter}: <b>{stats(p.ev, quarter).pts}</b>{quarter < 4 ? ' · ' : ''}</React.Fragment>)}</div>
-  </details>)}</section>);
+  const { games } = useData();
+  const [side, setSide] = useState('us');
+  const [sort, setSort] = useState({ k: 'pts', d: 1 });
+  const [open, setOpen] = useState(null);
+  const us = game.us, them = game.opponent;
+  const detail = open ? playerDetail(games, open.player.nm) : null;
+  return <>
+    <div className="rs-ttoggle" role="group" aria-label="בחירת קבוצה">
+      <button aria-pressed={side === 'us'} onClick={() => setSide('us')}>{US_LABEL}</button>
+      <button className="them" aria-pressed={side === 'them'} onClick={() => setSide('them')}>{them.n}</button>
+    </div>
+    <div className="rs-bs">
+      {side === 'us' ? <BoxTable team={us} q={q} sort={sort} setSort={setSort} onOpen={(player, isThem) => setOpen({ player, them: isThem })} /> : null}
+      {side === 'them' ? <BoxTable team={them} q={q} sort={sort} setSort={setSort} onOpen={(player, isThem) => setOpen({ player, them: isThem })} them /> : null}
+    </div>
+    <p className="rs-legend">
+      <span className="note">לחיצה על שורה פותחת את נתוני השחקן במשחק. הנתונים מהטופס הרשמי.</span>
+    </p>
+    {open ? <PlayerSheet player={open.player} isUs={!open.them} game={game} detail={detail} onClose={() => setOpen(null)} /> : null}
+  </>;
 }
+
+function PlayerSheet({ player, isUs, game, detail, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => { const el = ref.current; if (el && !el.open) el.showModal(); }, []);
+  const quarters = [1, 2, 3, 4].map(n => stats(player.ev, n).pts);
+  const qmax = Math.max(1, ...quarters);
+  const s = stats(player.ev, 0);
+  const fouls = player.f ? player.f.length : null;
+  const log = detail ? [...detail.log].reverse() : [];
+  const peak = log.length ? Math.max(...log.map(x => x.pts)) : 0;
+  const lmax = Math.max(1, peak);
+  return <dialog className="rs-sheet" ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
+    <div className="rs-sheet-in">
+      <div className="rs-shead">
+        <div><div className="big">{s.pts}</div><div className="biglab">נקודות</div></div>
+        <div className="who">
+          <span className="jers">{player.n}</span>
+          <div className="whoTxt"><div className="n">{player.nm}</div><div className="m">{isUs ? `${US_LABEL} · מספר ${player.n}` : game.opponent.n}</div></div>
+        </div>
+      </div>
+      <div className="rs-qcols">
+        {quarters.map((pts, i) => <div className="rs-qcol" key={i}>
+          <b>{pts}</b>
+          <div className="qb"><i style={{ height: `${Math.max(3, Math.round(pts / qmax * 26))}px` }} /></div>
+          <span>רבע {i + 1}</span>
+        </div>)}
+      </div>
+      {[['סלי 2', s.t2], ['שלשות', s.t3], ['עונשין', s.ft]].map(([label, n]) => <div className="rs-shrow" key={label}>
+        <span className="lab">{label}</span><span className="val">{n}</span>
+        <span className={`rs-dots${isUs ? '' : ' them'}`} aria-hidden="true">{Array.from({ length: Math.max(0, n) }, (_, i) => <i key={i} className="on" />)}</span>
+      </div>)}
+      <div className="rs-shrow">
+        <span className="lab">עבירות</span><span className="val">{fouls ?? '–'}</span>
+        <span className="rs-dots foul" aria-hidden="true">{Array.from({ length: Math.max(5, fouls ?? 0) }, (_, i) => <i key={i} className={fouls != null && i < fouls ? 'on' : ''} />)}</span>
+      </div>
+      {isUs && log.length ? <div className="rs-season">
+        <div className="lbl">נקודות בכל משחק העונה</div>
+        <div className="row">
+          <div className="bars">{log.map(x => <i key={x.id} className={x.date === game.d ? 'cur' : ''} style={{ height: `${x.gp ? Math.max(3, Math.round(x.pts / lmax * 34)) : 3}px`, background: x.gp ? undefined : 'var(--line)' }} />)}</div>
+          <div className="kv"><b>{detail.gp ? round1(detail.pts / detail.gp) : '–'}</b><span>ממוצע</span></div>
+          <div className="kv"><b>{peak}</b><span>שיא</span></div>
+        </div>
+      </div> : null}
+      <div className={`rs-sbtns${isUs ? '' : ' one'}`}>
+        {isUs ? <ScreenLink className="rs-btn dark" to={`/players/${playerId(player.nm)}`}>לעמוד השחקן</ScreenLink> : null}
+        <button className="rs-btn light" onClick={() => ref.current.close()}>סגירה</button>
+      </div>
+    </div>
+  </dialog>;
+}
+
+/* ---------------------------------------------------------------- flow */
 export function GameFlow() {
-  const { game, q } = useOutletContext(), [minute, setMinute] = useState(40);
+  const { game, q } = useOutletContext();
+  const us = game.us, them = game.opponent;
+  const [minute, setMinute] = useState(40);
   useEffect(() => setMinute(40), [game.id, q]);
-  const x = m => 26 + m / 40 * 304, y = score => 10 + 288 - score / 80 * 288;
+  const top = Math.max(40, Math.ceil(Math.max(us.end[3], them.end[3]) / 10) * 10);
+  const x = m => 26 + m / 40 * 304, y = score => 10 + 288 - score / top * 288;
+  const ticks = [];
+  for (let v = 0; v <= top; v += 20) ticks.push(v);
   const svg = useRef(null);
-  function inspect(event) { const box = svg.current.getBoundingClientRect(); setMinute(Math.max(0, Math.min(40, ((event.clientX - box.left) / box.width * 340 - 26) / 304 * 40))); }
-  const events = game.t.flatMap((team, index) => team.ev.filter(e => !q || e.q === q).map(event => ({ team, event, index }))).sort((a, b) => a.event.q - b.event.q || a.index - b.index || a.event.s - b.event.s);
-  return <><section className="card"><h2>מהלך המשחק</h2><div className="rd">דקה {Math.round(minute)} (משוער): {game.t.map((t, i) => <React.Fragment key={t.n}>{i ? ' · ' : ''}<b style={{ color: t.col }}>{t.sh} {scoreAt(t, minute)}</b></React.Fragment>)}</div><svg ref={svg} id="fl" viewBox="0 0 340 320" width="100%" style={{ direction: 'ltr', touchAction: 'pan-y' }} role="img" aria-label="מהלך המשחק"><title>מהלך המשחק. הזמן בתוך הרבע משוער.</title>{q > 0 && <rect x={x((q - 1) * 10)} y="10" width="76" height="288" fill="currentColor" opacity=".08" />}{[0, 20, 40, 60, 80].map(v => <g key={v}><line x1="26" x2="330" y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x="22" y={y(v) + 3} fontSize="9" textAnchor="end" fill="var(--mut)">{v}</text></g>)}{[0, 1, 2, 3].map(i => <g key={i}><line x1={x(i * 10)} x2={x(i * 10)} y1="10" y2="298" stroke="var(--line)" strokeDasharray="3 3" /><text x={x(i * 10 + 5)} y="314" fontSize="9" textAnchor="middle" fill="var(--mut)">רבע {i + 1}</text></g>)}{game.t.map(team => { const points = [[0, 0]]; let pv = 0; for (const e of team.ev) { const m = minuteAt(e, team); points.push([m, pv], [m, e.s]); pv = e.s; } points.push([40, pv]); const path = points.map(([m, v], i) => `${i ? 'L' : 'M'}${x(m).toFixed(1)} ${y(v).toFixed(1)}`).join(''); return <g key={team.n}><path d={`${path}L330 ${y(0)}L26 ${y(0)}Z`} fill={team.hex} fillOpacity=".12" /><path d={path} fill="none" stroke={team.hex} strokeWidth="2.2" strokeLinejoin="round" /><circle cx="330" cy={y(pv)} r="3.5" fill={team.hex} /></g>; })}<line x1={x(minute)} x2={x(minute)} y1="10" y2="298" stroke="currentColor" opacity={minute === 40 ? .35 : 1} /><circle cx={x(minute)} cy="10" r="6" fill="currentColor" /><rect x="26" y="10" width="304" height="288" fill="transparent" onPointerMove={inspect} onPointerDown={inspect} /></svg></section><section className="card"><details key={q} open={!!q}><summary>כל הקליעות ({events.length})</summary>{events.map(({ team, event: e }) => { const p = team.pl.find(p => p.n === e.p); return <div className="ev" key={`${team.n}-${e.s}`}><div className={`tag g${e.pts}`}>{e.pts === 1 ? 'עונשין' : `+${e.pts}`}</div><div><b style={{ color: team.col }}>{team.sh}</b> · {p.nm} #{p.n} <span className="sub">רבע {e.q}</span></div><div className="r">{team.sh} {e.s}</div></div>; })}</details></section></>;
+  function inspect(event) {
+    const box = svg.current.getBoundingClientRect();
+    setMinute(Math.max(0, Math.min(40, ((event.clientX - box.left) / box.width * 340 - 26) / 304 * 40)));
+  }
+  const events = [us, them].flatMap((team, index) => team.ev.filter(e => !q || e.q === q).map(event => ({ team, event, index }))).sort((a, b) => a.event.q - b.event.q || a.index - b.index || a.event.s - b.event.s);
+  return <>
+    <section className="rs-card rs-gsec" aria-label="מהלך המשחק">
+      <CardHead title="מהלך המשחק" note={QUARTERS[q]} />
+      <div className="rs-readout">
+        <span className="k">דקה {Math.round(minute)}<em>משוער</em></span>
+        <span className="sc"><b className="us">{us.sh} {scoreAt(us, minute)}</b><i>·</i><b className="them">{them.sh} {scoreAt(them, minute)}</b></span>
+      </div>
+      <div className="rs-flwrap">
+        <svg ref={svg} id="fl" className="rs-flchart" viewBox="0 0 340 320" width="100%" style={{ direction: 'ltr', touchAction: 'pan-y' }} role="img" aria-label="מהלך המשחק. הזמן בתוך הרבע משוער.">
+          <title>מהלך המשחק. הזמן בתוך הרבע משוער.</title>
+          {q > 0 && <rect className="band" x={x((q - 1) * 10)} y="10" width="76" height="288" />}
+          {ticks.map(v => <g key={v}>
+            <line className="grid" x1="26" x2="330" y1={y(v)} y2={y(v)} />
+            <text className="ax" x="22" y={y(v) + 3} textAnchor="end">{v}</text>
+          </g>)}
+          {[0, 1, 2, 3].map(i => <g key={i}>
+            <line className="qsep" x1={x(i * 10)} x2={x(i * 10)} y1="10" y2="298" />
+            <text className="ax" x={x(i * 10 + 5)} y="314" textAnchor="middle">רבע {i + 1}</text>
+          </g>)}
+          {[them, us].map(team => {
+            const points = [[0, 0]];
+            let pv = 0;
+            for (const e of team.ev) { const m = minuteAt(e, team); points.push([m, pv], [m, e.s]); pv = e.s; }
+            points.push([40, pv]);
+            const path = points.map(([m, v], i) => `${i ? 'L' : 'M'}${x(m).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+            return <g key={team.n} className={team.us ? 'us' : 'them'}>
+              <path className="line" d={path} />
+              <circle className="dot" cx="330" cy={y(pv)} r="3.4" />
+            </g>;
+          })}
+          <line className={`cursor${minute === 40 ? ' end' : ''}`} x1={x(minute)} x2={x(minute)} y1="10" y2="298" />
+          <circle className="knob" cx={x(minute)} cy="10" r="5.5" />
+          <rect x="26" y="10" width="304" height="288" fill="transparent" onPointerMove={inspect} onPointerDown={inspect} />
+        </svg>
+      </div>
+      <div className="rs-flkey">
+        <span><i className="u" />{US_LABEL}</span>
+        <span><i className="t" />{them.n}</span>
+      </div>
+    </section>
+    <section className="rs-card rs-gsec rs-evlist" aria-label="כל הקליעות">
+      <details key={q} open={!!q}>
+        <summary><span>כל הקליעות</span><b>{events.length}</b></summary>
+        <div className="rows">
+          {events.map(({ team, event: e }) => {
+            const p = team.pl.find(player => player.n === e.p);
+            return <div className={`rs-ev ${team.us ? 'us' : 'them'}`} key={`${team.n}-${e.s}`}>
+              <span className="tag">{e.pts === 1 ? 'עונשין' : `+${e.pts}`}</span>
+              <span className="nm">{p ? p.nm : '—'}<em>{team.sh} · מספר {e.p} · רבע {e.q}</em></span>
+              <span className="run">{e.s}</span>
+            </div>;
+          })}
+        </div>
+      </details>
+    </section>
+  </>;
 }
-function CourtTeam({ team, q, max }) {
-  const s = stats(team.ev, q), arc = 'M35 250V170A115 115 0 0 1 265 170V250Z';
-  const opacity = n => .12 + .7 * n / max;
-  return <div><div className="finished" style={{ color: team.col, fontWeight: 800 }}>{team.sh} · {s.pts} נק׳</div><svg viewBox="0 0 300 260" width="100%" style={{ direction: 'ltr' }} role="img" aria-label={`מפת קליעות ${team.n}`}><path fillRule="evenodd" fill={team.hex} fillOpacity={opacity(s.t3)} d={`M10 10H290V250H10Z ${arc}`} /><path fill={team.hex} fillOpacity={opacity(s.t2)} d={arc} /><circle cx="150" cy="130" r="27" fill={team.hex} fillOpacity={opacity(s.ft)} /><g fill="none" stroke="var(--mut)" strokeWidth="1.5"><rect x="10" y="10" width="280" height="240" /><path d="M35 250V170A115 115 0 0 1 265 170V250" /><rect x="110" y="130" width="80" height="120" /><circle cx="150" cy="130" r="27" /><circle cx="150" cy="228" r="7" /><path d="M135 238H165" /></g>{[[36, s.t3, `שלשות · ${s.t3 * 3} נק׳`, 24], [80, s.t2, `סלי 2 · ${s.t2 * 2} נק׳`, 24], [128, s.ft, 'עונשין', 18]].map(([y, value, label, size]) => <g key={y} fill="currentColor" textAnchor="middle"><text x="150" y={y} fontSize={size} fontWeight="800">{value}</text><text x="150" y={y + 13} fontSize="10">{label}</text></g>)}</svg></div>;
+
+/* ---------------------------------------------------------------- court */
+function CourtPanel({ team, q, max }) {
+  const s = stats(team.ev, q), isUs = team.us, arc = 'M35 250V170A115 115 0 0 1 265 170V250Z';
+  const shade = n => (0.05 + 0.2 * n / max).toFixed(3);
+  return <div className={`rs-court ${isUs ? 'us' : 'them'}`}>
+    <div className="hd"><b>{isUs ? US_LABEL : team.n}</b><span>{s.pts} נק׳</span></div>
+    <svg viewBox="0 0 300 260" width="100%" style={{ direction: 'ltr' }} role="img" aria-label={`מפת קליעות ${team.n}`}>
+      <path className="z" fillRule="evenodd" fillOpacity={shade(s.t3)} d={`M10 10H290V250H10Z ${arc}`} />
+      <path className="z" fillOpacity={shade(s.t2)} d={arc} />
+      <circle className="z" cx="150" cy="130" r="27" fillOpacity={shade(s.ft)} />
+      <g className="ln" fill="none">
+        <rect x="10" y="10" width="280" height="240" />
+        <path d="M35 250V170A115 115 0 0 1 265 170V250" />
+        <rect x="110" y="130" width="80" height="120" />
+        <circle cx="150" cy="130" r="27" />
+        <circle cx="150" cy="228" r="7" />
+        <path d="M135 238H165" />
+      </g>
+    </svg>
+    <div className="crt-kv">
+      {[[s.t3, 'שלשות'], [s.t2, 'סלי 2'], [s.ft, 'עונשין']].map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
+    </div>
+  </div>;
 }
-export function GameCourt() { const { game, q } = useOutletContext(), max = Math.max(1, ...game.t.flatMap(t => { const s = stats(t.ev, q); return [s.t3, s.t2, s.ft]; })); return <section className="card"><h2>מפת קליעות · {QUARTERS[q]}</h2><div className="crt">{game.t.map(t => <CourtTeam key={t.n} team={t} q={q} max={max} />)}</div></section>; }
+
+export function GameCourt() {
+  const { game, q } = useOutletContext();
+  const max = Math.max(1, ...game.t.flatMap(team => { const s = stats(team.ev, q); return [s.t3, s.t2, s.ft]; }));
+  return <section className="rs-card rs-gsec" aria-label="מפת קליעות">
+    <CardHead title="מפת קליעות" note={QUARTERS[q]} />
+    <div className="crt2">
+      <CourtPanel team={game.us} q={q} max={max} />
+      <CourtPanel team={game.opponent} q={q} max={max} />
+    </div>
+    <p className="rs-cmpnote">שלושת האזורים: שלשות, סלי 2 ועונשין. ככל שהצבע כהה יותר, כך נקלעו יותר באותו אזור.</p>
+  </section>;
+}
