@@ -144,31 +144,21 @@ export function SeasonLeague() {
   return <><SeasonHeader title="מצב הליגה" /><main>
     <section className="card wide-card">
       <h2>טבלת הליגה</h2>
-      <p className="wide-sub">{official ? <>דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>. </> : 'הדירוג הרשמי אינו זמין כרגע. '}כל הנתונים מהתוצאות ששוחקו. הטבלה נגללת לצדדים.</p>
-      <span className="scroll-hint" aria-hidden="true">גלול לצדדים ←</span>
+      <p className="wide-sub">{official ? <>דירוג ונקודות ליגה לפי <a href={league.source}>איגוד הכדורסל</a>. </> : 'הדירוג הרשמי אינו זמין כרגע. '}כל הנתונים מהתוצאות ששוחקו.</p>
       <div className="tscroll">
         <div className="tgrid head" aria-hidden="true">
           <div className="h rank" /><div className="h team">קבוצה</div>
-          <div className="h">מאזן</div><div className="h">אחוז</div><div className="h">פער</div>
-          <div className="h">בית</div><div className="h">חוץ</div><div className="h">קלעה</div><div className="h">ספגה</div>
-          <div className="h">הפרש</div><div className="h">10 אחר׳</div><div className="h">רצף</div>
+          <div className="h">מאזן</div><div className="h">הפרש</div><div className="h">רצף</div>
         </div>
         {table.map(r => <ScreenLink className={`tgrid row${r.us ? ' us' : ''}`} key={r.id} to={`/league/${r.id}`} aria-label={`${r.name} · ${r.officialRank != null ? `מקום ${r.officialRank} · ` : ''}מאזן ${r.w}-${r.l} · ${r.leaguePoints ?? '?'} נקודות ליגה`}>
           <span className="c rank">{r.officialRank ?? '–'}</span>
           <span className="c team">{r.name}</span>
           <span className="c rec" dir="ltr">{r.w}-{r.l}</span>
-          <span className="c pct" dir="ltr">{pctText(r.pct)}</span>
-          <span className="c gb" dir="ltr">{r.gb == null ? '–' : r.gb === 0 ? '—' : r.gb}</span>
-          <span className="c rec" dir="ltr">{r.hw}-{r.hl}</span>
-          <span className="c rec" dir="ltr">{r.aw}-{r.al}</span>
-          <span className="c" dir="ltr">{round1(r.ppg).toFixed(1)}</span>
-          <span className="c" dir="ltr">{round1(r.papg).toFixed(1)}</span>
           <span className={`c ${r.diffPg > 0 ? 'dpos' : r.diffPg < 0 ? 'dneg' : ''}`} dir="ltr">{signed(r.diffPg)}</span>
-          <span className="c rec" dir="ltr">{r.l10.w}-{r.l10.l}</span>
           <span className="c">{r.streak ? <span className={`stk2 ${r.streak.win ? 'w' : 'l'}`}>{r.streak.n}{r.streak.win ? 'נ׳' : 'ה׳'}</span> : '–'}</span>
         </ScreenLink>)}
       </div>
-      <p className="legend"><b>מאזן</b> ניצחונות–הפסדים · <b>אחוז</b> ניצחונות מתוך המשחקים ששוחקו · <b>פער</b> נקודות ליגה מהמקום הראשון · <b>בית</b>/<b>חוץ</b> המאזן בכל מגרש · <b>קלעה</b>/<b>ספגה</b> ממוצע נקודות למשחק, ללא תוצאות טכניות · <b>הפרש</b> ממוצע נקודות למשחק · <b>10 אחר׳</b> עד עשרת המשחקים האחרונים (בינתיים כל העונה, 7–9 משחקים) · <b>רצף</b> ניצחונות או הפסדים רצופים.</p>
+      <p className="legend"><b>מאזן</b> ניצחונות–הפסדים · <b>הפרש</b> ממוצע נקודות למשחק, ללא תוצאות טכניות · <b>רצף</b> ניצחונות או הפסדים רצופים. פירוט מלא לכל קבוצה, כולל בית וחוץ, במסך הקבוצה.</p>
     </section>
     <PowerCard league={league} table={table} />
   </main></>;
