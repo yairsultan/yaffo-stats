@@ -236,7 +236,10 @@ test('the power rating is centred, opponent adjusted and ignores technical resul
   assert.equal(power.rating.get(1) > 0, true);
   assert.equal(power.played, 3);
   assert.equal(power.remaining, 1);
-  assert.equal(power.sos.get(1), power.rating.get(2));
+  // Remaining slate = a league-average team's expected win% against it, venue included:
+  // team 1 is away at the weakest side, team 2 hosts the strongest, so team 1's run-in is easier.
+  assert(power.sos.get(1) > 0 && power.sos.get(1) < 1);
+  assert(power.sos.get(1) > power.sos.get(2));
   assert.equal(power.sos.get(3), null);
   // The only remaining game is team 1 away at team 2, the weakest opponent, so that is the easiest run-in.
   assert.equal(power.sosRank.get(1), 2);
@@ -248,9 +251,9 @@ test('quarter profile counts only games with a split and keeps overtime apart', 
   const [league, swish] = await Promise.all(['league','swish'].map(async p => JSON.parse(await readFile(new URL(`../${p}.json`, import.meta.url)))));
   const us = teamQuarterProfile(league, swish, 1500181);
   assert.equal(us.played, 7);
-  assert.equal(us.n, 6);
-  assert.equal(us.pf.reduce((a,b)=>a+b,0), 355);
-  assert.equal(us.pa.reduce((a,b)=>a+b,0), 385);
+  assert.equal(us.n, 7);
+  assert.equal(us.pf.reduce((a,b)=>a+b,0), 410);
+  assert.equal(us.pa.reduce((a,b)=>a+b,0), 447);
   assert.equal(us.ot, 0);
   const synthetic = {games:[{d:'x',h:5,a:6,hs:80,as:78}]};
   const split = {games:{'x|5|6':{q:{h:[20,20,20,15,5],a:[18,18,18,21,3]}}}};

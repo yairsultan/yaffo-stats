@@ -289,8 +289,12 @@ export function powerRatings(league) {
   const future = (league?.games || []).filter(g => !Number.isFinite(g.hs) || !Number.isFinite(g.as));
   const rating = new Map(teams.map(t => [t.id, 0]));
   if (!teams.length) return { hca: 0, rating, sos: new Map(), sosRank: new Map(), played: 0, remaining: 0 };
-  // Home court advantage measured from this season's own results.
-  const hca = played.length ? played.reduce((sum, g) => sum + g.hs - g.as, 0) / played.length : 0;
+  // Home court advantage measured from this season's own results, shrunk toward a
+  // league-typical 3 points and capped, so a handful of lopsided home wins early in
+  // the season cannot turn into a 15-point advantage and distort the ratings.
+  const rawHca = played.length ? played.reduce((sum, g) => sum + g.hs - g.as, 0) / played.length : 3;
+  const PRIOR_HCA = 3, PRIOR_GAMES = 10;
+  const hca = Math.max(0, Math.min(6, (rawHca * played.length + PRIOR_HCA * PRIOR_GAMES) / (played.length + PRIOR_GAMES)));
   for (let pass = 0; pass < 40; pass += 1) {
     const next = new Map();
     for (const team of teams) {
@@ -309,7 +313,9 @@ export function powerRatings(league) {
   // Spread of the actual margins around what the ratings predict: the scale
   // that turns an expected margin into a win probability.
   const residuals = played.map(g => (g.hs - g.as) - ((rating.get(g.h) || 0) - (rating.get(g.a) || 0) + hca));
-  const sd = Math.sqrt(residuals.reduce((sum, r) => sum + r * r, 0) / Math.max(1, residuals.length)) || 11;
+  // Floored: with a handful of games the residuals collapse and every win
+  // probability would saturate at 0 or 1. 8 points is a conservative spread.
+  const sd = Math.max(8, Math.sqrt(residuals.reduce((sum, r) => sum + r * r, 0) / Math.max(1, residuals.length)) || 11);
   const sos = new Map(), sosMargin = new Map(), sosLeft = new Map();
   for (const team of teams) {
     const left = future.filter(g => g.h === team.id || g.a === team.id);
