@@ -923,3 +923,16 @@ body.rs-wide .pilot-note{display:none}
 .fouls{gap:1.5px}
 .fouls i{width:5.5px;height:5.5px}
 .fouls b{font-size:10px;font-weight:800;color:var(--loss);margin-inline-start:2px}
+
+/* --- refresh: mid green/red + uniform season headers --- */
+:root{--win:#2b6f4a;--loss:#b04a45}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--win:#4aa76e;--loss:#d07a70}}
+:root[data-theme="dark"]{--win:#4aa76e;--loss:#d07a70}
+.hero{padding:10px 14px 12px;border-radius:0 0 16px 16px}
+.hero .top{font-size:11.5px;font-weight:600;color:#c9d3e4;letter-spacing:.2px;text-align:right}
+.hero h1{font-size:20px;font-weight:800;letter-spacing:-.2px;text-align:right;margin:4px 0 0;line-height:1.25}
+.hero .rec{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.hero .rec div{background:#ffffff14;border-radius:10px;padding:7px 4px}
+.hero .rec b{font-size:19px;font-weight:900;line-height:1.1}
+.hero .rec span{font-size:10.5px;color:#c9d3e4}
+.hero .rec.tm{margin-top:10px;grid-template-columns:1fr 1fr}

@@ -66,7 +66,7 @@ const NAV_SCREENS = [
 ];
 export function AppShell() {
   const location = useLocation();
-  return <><NavigationEffects />{!production && <div className="pilot-note">פיילוט לבדיקה · React וניווט חדש · ללא שליחת נתוני מדידה</div>}<div id="route-body"><Outlet /></div><nav className="nav" aria-label="ניווט העונה">{NAV_SCREENS.map(([path, label, icon]) => <ScreenLink key={path} to={`/${path}`} aria-current={location.pathname.startsWith(`/${path}`) ? 'page' : undefined}>{icon}{label}</ScreenLink>)}</nav></>;
+  return <><NavigationEffects /><div id="route-body"><Outlet /></div><nav className="nav" aria-label="ניווט העונה">{NAV_SCREENS.map(([path, label, icon]) => <ScreenLink key={path} to={`/${path}`} aria-current={location.pathname.startsWith(`/${path}`) ? 'page' : undefined}>{icon}{label}</ScreenLink>)}</nav></>;
 }
 export function Comparison({ label, a, b, teamA, teamB, displayA, displayB, low = false }) {
   const total = a + b || 1, winner = a === b ? 0 : (a > b) !== low ? 1 : 2;
